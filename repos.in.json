@@ -9,7 +9,6 @@
     }
   ],
   "repositories": {
-    "targets": {"repository": {"type": "file", "path": "targets"}},
     "microsoft_gsl": {
       "repository": {
         "type": "archive",
@@ -19,7 +18,7 @@
         "sha512": "7fa7446796c6bf82fb3bff09f86a69c446a27be528bef3b17c8bc5ad2f24d5cf86bdb3d3813ecb44726e8f395020180e97e41027330d1fbf545cc0f0b44aac29",
         "subdir": "GSL-4.0.0/include/gsl"
       },
-      "target_root": "targets",
+      "local_target_root": "targets",
       "bindings": {"rules": "toolchain"}
     }
   }

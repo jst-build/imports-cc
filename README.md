@@ -15,7 +15,7 @@ jst install -o .local
 ## How to import this Repository
 
 To import `microsoft_gsl` to your repository, add the following code to the
-*imports section* of your `repos.in.json` and run `jst-lock` to generate the
+*imports section* of your `repos.in.json` and run `jst lock` to generate the
 final repository lock-file
 
 ```jsonc
@@ -34,7 +34,7 @@ final repository lock-file
 
 The provided targets are either producing an installation directory
 (`{bin,lib,include}`) or a build dependency target, to be consumed via the
-`deps` field of `//CC:binary` and `//CC:library` rules.
+`deps` field of `//cc:binary` and `//cc:library` rules.
 
 Available targets are:
 
@@ -70,7 +70,7 @@ The toolchain for building this library can be changed by remapping the
   { // ...
     "repos": [{
       "alias": "microsoft_gsl",
-      "map": {"toolchain": "my-custom-toolchain"}
+      "remap": {"toolchain": "my-custom-toolchain"}
     }]
   }
   // ...
