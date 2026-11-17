@@ -1,25 +1,12 @@
 {
   "main": "ssl",
   "repositories": {
-    "config": {
-      "repository": {
-        "type": "file",
-        "path": "config"
-      }
-    },
-    "targets": {
-      "repository": {
-        "type": "file",
-        "path": "targets"
-      }
-    },
     "rules": {
       "repository": "toolchain",
-      "target_root": "config",
-      "rule_root": "toolchain",
       "bindings": {
         "base": "toolchain"
-      }
+      },
+      "target_root": "config"
     },
     "ssl": {
       "repository": {
@@ -30,10 +17,10 @@
         "sha512": "067b09619b74d1824641140600e1c8d91f5411b4a5f5c3892536650a941ef6055b53906ae92f2544ba39196ca3c46aec368c50c23409de317cc32dd2a652d2d6",
         "subdir": "boringssl-188ce3c13adb70fc416e7e81c5b8052142e8eb8c"
       },
-      "target_root": "targets",
       "bindings": {
         "rules": "rules"
-      }
+      },
+      "target_root": "targets"
     },
     "toolchain": {
       "repository": "toolchain/rules",
@@ -45,7 +32,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/rules-cc",
         "branch": "master",
-        "commit": "9279f494cf11696d4ad28ad33480e1edfafb92c2",
+        "commit": "889fdd1f0d055589671cedb5b7694a35ad45e60c",
         "subdir": "rules"
       }
     },
@@ -54,8 +41,20 @@
         "type": "git",
         "repository": "https://github.com/jst-build/toolchains-cc.git",
         "branch": "system",
-        "commit": "c6ab89cb0f54ecf9dc7e7e37384466e81e9b09b4",
+        "commit": "5322682e189fa9344d1f83281fb53c850ca73af7",
         "subdir": "targets"
+      }
+    },
+    "config": {
+      "repository": {
+        "type": "file",
+        "path": "config"
+      }
+    },
+    "targets": {
+      "repository": {
+        "type": "file",
+        "path": "targets"
       }
     }
   }

@@ -1,8 +1,6 @@
 local os = jst.env('OS', default='linux');
 local arch = jst.env('ARCH', default='x86_64');
 local platform = jst.join([os, jst.env('TARGET_ARCH', default=arch)], sep='_');
-local toolchain_config = jst.env('TOOLCHAIN_CONFIG', default={});
-local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
 
 local posix_copts = [
   '-Wa,--noexecstack',
@@ -17,11 +15,14 @@ local posix_copts = [
 ];
 
 {
-  defaults: {
-    type: @'//CC:defaults',
+  // C/C++ options: project-wide flags on top of the toolchain's options
+  cc_opts: {
+    type: '//cc:options',
     arguments_config: ['TOOLCHAIN_CONFIG', 'OS', 'ARCH', 'TARGET_ARCH'],
-    base: [@'base//CC:defaults'],
-    ADD_CFLAGS:
+    base: '@base//:cc_opts',
+    add_cflags:
+      local config = jst.env('TOOLCHAIN_CONFIG', default={});
+      local family = jst.get('FAMILY', config, default='unknown');
       ['-std=gnu17', '-DBORINGSSL_IMPLEMENTATION']
       + (if jst.env('TARGET_ARCH', default=arch) == 'arm' then
            ['-Wno-atomic-alignment'])
@@ -33,18 +34,18 @@ local posix_copts = [
              '-DOPENSSL_NO_ASM',
            ]
          else ['-DOPENSSL_NO_ASM'])
-      + (if compiler_family == 'gnu' then
+      + (if family == 'gnu' then
            [
              '-Wno-dangling-pointer',
              '-Wno-array-bounds',
              '-Wno-stringop-overflow',
            ]
-         else if (compiler_family == 'clang') then
+         else if (family == 'clang') then
            [
              '-Wno-unused-but-set-variable',
              '-Wno-unknown-warning-option',
            ]),
-    ADD_CXXFLAGS:
+    add_cxxflags:
       ['-std=c++20', '-DBORINGSSL_IMPLEMENTATION']
       + (if platform == 'linux_x86_64' || platform == 'mac_x86_64' then
            posix_copts + ['-Wmissing-declarations']
@@ -55,5 +56,11 @@ local posix_copts = [
              '-DOPENSSL_NO_ASM',
            ]
          else ['-DOPENSSL_NO_ASM']),
+  },
+
+  // further options needed by the rules used here, taken from the toolchain
+  sh_opts: {
+    type: '//shell:options',
+    base: '@base//:sh_opts',
   },
 }
