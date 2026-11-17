@@ -9,7 +9,6 @@
     }
   ],
   "repositories": {
-    "targets": {"repository": {"type": "file", "path": "targets"}},
     "json": {
       "repository": {
         "type": "zip",
@@ -19,7 +18,7 @@
         "sha512": "8d923e2586acf736fc1886bf1839ca0126444ec60ce93a4bd18c21eef4475dff6f608203e42bf4968878dc50727a8c20c517dd8c1ac5c6b0bb6a95f2dce5546e",
         "subdir": "include/nlohmann"
       },
-      "target_root": "targets",
+      "local_target_root": "targets",
       "bindings": {"rules": "toolchain"}
     }
   }
