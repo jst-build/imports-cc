@@ -9,7 +9,6 @@
     }
   ],
   "repositories": {
-    "targets": {"repository": {"type": "file", "path": "targets"}},
     "cli11": {
       "repository": {
         "type": "archive",
@@ -19,7 +18,7 @@
         "sha512": "895fb61e4c9974ee8e8d4681fb880a10126a412f24bb147d558d465d78fe784a044c5443edf1ce20fc9936901073073d795b034e0c02bdb3c8aa74c9d6ac811c",
         "subdir": "CLI11-2.5.0"
       },
-      "target_root": "targets",
+      "local_target_root": "targets",
       "bindings": {"rules": "toolchain"}
     }
   }

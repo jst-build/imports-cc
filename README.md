@@ -12,7 +12,7 @@ jst install -o .local
 ## How to import this Repository
 
 To import `cli11` to your repository, add the following code to the
-*imports section* of your `repos.in.json` and run `jst-lock` to generate the
+*imports section* of your `repos.in.json` and run `jst lock` to generate the
 final repository lock-file
 
 ```jsonc
@@ -31,7 +31,7 @@ final repository lock-file
 
 The provided targets are either producing an installation directory
 (`{bin,lib,include}`) or a build dependency target, to be consumed via the
-`deps` field of `//CC:binary` and `//CC:library` rules.
+`deps` field of `//cc:binary` and `//cc:library` rules.
 
 Available targets are:
 
@@ -48,8 +48,8 @@ Available targets are:
 | `ARCH` | The underlying architecture. Taken as a default for `HOST_ARCH` and `TARGET_ARCH`. |
 | `HOST_ARCH` | The architecture on which the build actions are carried out. |
 | `TARGET_ARCH` | The architecture for which to build the binary. |
-| `DEBUG` | Map enabling and configuring the debug version. Specify a map that is logically true (e.g., non-null, non-empty map) to enable debug mode. |
 | `TOOLCHAIN_CONFIG` | The toolchain configuration. Use field `FAMILY` to specify the compiler family. |
+| `DEBUG` | Either `true` to build the debug version, or a map enabling and configuring the debug version. |
 | `CC` | The C compiler to use. |
 | `CFLAGS` | The C compiler flags to use. |
 | `ADD_CFLAGS` | Additional C compiler flags. |
@@ -77,7 +77,7 @@ The toolchain for building this library can be changed by remapping the
   { // ...
     "repos": [{
       "alias": "cli11",
-      "map": {"toolchain": "my-custom-toolchain"}
+      "remap": {"toolchain": "my-custom-toolchain"}
     }]
   }
   // ...
