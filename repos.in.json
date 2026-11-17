@@ -9,12 +9,9 @@
     }
   ],
   "repositories": {
-    "config": {"repository": {"type": "file", "path": "config"}},
-    "targets": {"repository": {"type": "file", "path": "targets"}},
     "rules": {
       "repository": "toolchain",
-      "target_root": "config",
-      "rule_root": "toolchain",
+      "local_target_root": "config",
       "bindings": {"base": "toolchain"}
     },
     "ssl": {
@@ -29,7 +26,7 @@
           "https://storage.googleapis.com/grpc-bazel-mirror/github.com/google/boringssl/archive/dec0d8f681348af8bb675e07bd89989665fca8bc.tar.gz"
         ]
       },
-      "target_root": "targets",
+      "local_target_root": "targets",
       "bindings": {"rules": "rules"}
     }
   }

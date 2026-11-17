@@ -1,51 +1,65 @@
 // Options supported by this project
-local options_doc = {
-  OS: [|||
+local options = [
+  ['OS', |||
     Operating system to build for.
 
     This project itself also reads this value directly: on "windows" it
     links additional system libraries (advapi32, ws2_32) and adjusts some
     compiler flags. Any other value is treated like a generic POSIX system.
   |||],
-  ARCH: [|||
+  ['ARCH', |||
     The underlying architecture. Used as a default for "TARGET_ARCH" if that
     is not set.
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  TARGET_ARCH: ['The architecture for which to build the binary.'],
-  TOOLCHAIN_CONFIG: [|||
+  ['TARGET_ARCH', 'The architecture for which to build the binary.'],
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  CC: ['The C compiler to use.'],
-  CFLAGS: ['The C compiler flags to use.'],
-  ADD_CFLAGS: ['Additional C compiler flags.'],
-  CXX: ['The C++ compiler to use.'],
-  CXXFLAGS: ['The C++ compiler flags to use.'],
-  ADD_CXXFLAGS: ['Additional C++ compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ['Build as position independent code.'],
-  AR: ['The archiver to use.'],
-  ENV: [|||
+  ['CC', 'The C compiler to use.'],
+  ['CFLAGS', 'The C compiler flags to use.'],
+  ['ADD_CFLAGS', 'Additional C compiler flags.'],
+  ['CXX', 'The C++ compiler to use.'],
+  ['CXXFLAGS', 'The C++ compiler flags to use.'],
+  ['ADD_CXXFLAGS', 'Additional C++ compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-};
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
+
+// Defines for shared builds (base.h's OPENSSL_EXPORT): for the libraries and
+// their consumers, and only while compiling the libraries themselves.
+local shared_defines = ['BORINGSSL_SHARED_LIBRARY'];
+local shared_private_defines = ['BORINGSSL_IMPLEMENTATION'];
 
 {
   // Default target: installs the libraries and public headers into a
@@ -53,15 +67,15 @@ local options_doc = {
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs the BoringSSL libraries into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Installs the BoringSSL libraries into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
   // this project into a single LOCALBASE-shaped tree.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: [
       'crypto',
       'ssl',
@@ -73,9 +87,9 @@ local options_doc = {
   crypto: {
     type: 'export',
     target: 'crypto_configured',
-    doc: ['BoringSSL (https://boringssl.googlesource.com/boringssl): libcrypto.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'BoringSSL (https://boringssl.googlesource.com/boringssl): libcrypto.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Fills in a sane default for "TARGET_ARCH" (falling back to "ARCH", then
@@ -94,18 +108,21 @@ local options_doc = {
   ssl: {
     type: 'export',
     target: 'ssl_unexported',
-    doc: ['BoringSSL (https://boringssl.googlesource.com/boringssl): libssl.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'BoringSSL (https://boringssl.googlesource.com/boringssl): libssl.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   crypto_unexported: {
-    type: @'rules//CC:library',
-    name: ['crypto'],
-    'pkg-name': ['libcrypto'],
-    arguments_config: ['OS', 'ARCH', 'TARGET_ARCH'],
-    hdrs: [@'./src/include/openssl:crypto_headers'],
-    'private-hdrs': [
+    type: '@rules//cc:library',
+    name: 'crypto',
+    pkg_name: 'libcrypto',
+    arguments_config: ['OS', 'ARCH', 'TARGET_ARCH', 'BUILD_SHARED'],
+    shared: $BUILD_SHARED,
+    defines: if $BUILD_SHARED then shared_defines,
+    private_defines: if $BUILD_SHARED then shared_private_defines,
+    hdrs: ['./src/include/openssl:crypto_headers'],
+    private_hdrs: [
       'bcm_internal_headers',
       'crypto_internal_headers',
     ],
@@ -113,11 +130,11 @@ local options_doc = {
       'bcm_sources',
       'crypto_sources',
     ],
-    'components': [
-      'crypto_asm'
-    ],
-    'private-ldflags':
-      (if jst.env('OS') == 'windows' then
+    // Object library: crypto_asm's object files are folded directly into
+    // "crypto_unexported" itself, not linked as a separate library.
+    components: ['crypto_asm'],
+    private_ldflags:
+      (if $OS == 'windows' then
          [
            '-defaultlib:advapi32.lib',
            '-defaultlib:ws2_32.lib',
@@ -128,12 +145,14 @@ local options_doc = {
       ],
   },
 
+  // No "shared"/"BUILD_SHARED" handling here: this is never
+  // built or consumed as a shared library itself.
   crypto_asm: {
-    type: @'rules//CC:library',
-    name: ['crypto_asm'],
+    type: '@rules//cc:library',
+    name: 'crypto_asm',
     arguments_config: ['OS'],
-    'pure C': ['yes'],
-    hdrs: [@'./src/include/openssl:crypto_headers'],
+    pure_C: true,
+    hdrs: ['./src/include/openssl:crypto_headers'],
     srcs: [
       'bcm_sources_asm',
       'crypto_sources_asm',
@@ -141,11 +160,15 @@ local options_doc = {
   },
 
   ssl_unexported: {
-    type: @'rules//CC:library',
-    name: ['ssl'],
-    'pkg-name': ['libssl'],
-    hdrs: [@'./src/include/openssl:ssl_headers'],
-    'private-hdrs': [
+    type: '@rules//cc:library',
+    name: 'ssl',
+    pkg_name: 'libssl',
+    arguments_config: ['BUILD_SHARED'],
+    shared: $BUILD_SHARED,
+    defines: if $BUILD_SHARED then shared_defines,
+    private_defines: if $BUILD_SHARED then shared_private_defines,
+    hdrs: ['./src/include/openssl:ssl_headers'],
+    private_hdrs: [
       'ssl_internal_headers',
       'crypto_internal_headers',
     ],

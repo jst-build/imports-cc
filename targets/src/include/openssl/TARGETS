@@ -1,6 +1,6 @@
 {
   crypto_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'aead.h',
       'aes.h',
@@ -90,11 +90,11 @@
       'x509v3.h',
       'x509v3_errors.h',
     ],
-    stage: ['openssl'],
+    stage: 'openssl',
   },
 
   ssl_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'dtls1.h',
       'srtp.h',
@@ -102,6 +102,6 @@
       'ssl3.h',
       'tls1.h',
     ],
-    stage: ['openssl'],
+    stage: 'openssl',
   },
 }
