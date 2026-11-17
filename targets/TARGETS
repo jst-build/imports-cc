@@ -1,42 +1,51 @@
 // Options supported by this project
-local options_doc = {
-  OS: ['Operating system to build for.'],
-  ARCH: [|||
+local options = [
+  ['OS', 'Operating system to build for.'],
+  ['ARCH', |||
     The underlying architecture. Is taken as a default for "HOST_ARCH" and
     "TARGET_ARCH".
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  TARGET_ARCH: ['The architecture for which to build the binary.'],
-  TOOLCHAIN_CONFIG: [|||
+  ['TARGET_ARCH', 'The architecture for which to build the binary.'],
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  CXX: ['The C++ compiler to use.'],
-  CXXFLAGS: ['The C++ compiler flags to use.'],
-  ADD_CXXFLAGS: ['Additional C++ compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ['Build as position independent code.'],
-  AR: ['The archiver to use.'],
-  ENV: [|||
+  ['CXX', 'The C++ compiler to use.'],
+  ['CXXFLAGS', 'The C++ compiler flags to use.'],
+  ['ADD_CXXFLAGS', 'Additional C++ compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-};
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
 
 {
   // Default target: installs the fmt library and its public headers into a
@@ -44,15 +53,15 @@ local options_doc = {
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs the {fmt} library into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Installs the {fmt} library into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
   // this project into a single LOCALBASE-shaped tree.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: ['fmt'],
   },
 
@@ -60,18 +69,27 @@ local options_doc = {
   fmt: {
     type: 'export',
     target: 'fmt_unexported',
-    doc: ['The {fmt} formatting library (https://fmt.dev).'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'The {fmt} formatting library (https://fmt.dev).',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   fmt_unexported: {
-    type: @'rules//CC:library',
-    name: ['fmt'],
+    type: '@rules//cc:library',
+    name: 'fmt',
+    arguments_config: ['BUILD_SHARED'],
+    shared: $BUILD_SHARED,
+    version: '12.2.0',
+    soversion: '12',
+    // As upstream's CMakeLists.txt does for shared builds: FMT_LIB_EXPORT
+    // marks FMT_API symbols as exported while compiling the library itself,
+    // FMT_SHARED is needed by consumers of the public headers.
+    defines: if $BUILD_SHARED then ['FMT_SHARED'],
+    private_defines: if $BUILD_SHARED then ['FMT_LIB_EXPORT'],
     srcs: [
       'src/format.cc',
       'src/os.cc',
     ],
-    hdrs: [@'./include/fmt:hdrs'],
+    hdrs: ['./include/fmt:hdrs'],
   },
 }

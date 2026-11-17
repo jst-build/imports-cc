@@ -9,7 +9,6 @@
     }
   ],
   "repositories": {
-    "targets": {"repository": {"type": "file", "path": "targets"}},
     "fmt": {
       "repository": {
         "type": "zip",
@@ -19,7 +18,7 @@
         "sha512": "5d184f0fccd0630ef774b70e795496a3320e56ee32ca682787d11db7dbb3173d70f3375fd8a61776ba167d880b888adea03fa3c977241467a5e863874672f5a0",
         "subdir": "fmt-12.2.0"
       },
-      "target_root": "targets",
+      "local_target_root": "targets",
       "bindings": {"rules": "toolchain"}
     }
   }
