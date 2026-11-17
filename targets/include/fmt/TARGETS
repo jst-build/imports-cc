@@ -1,7 +1,7 @@
 {
   hdrs: {
-    type: @'rules//data:staged',
-    stage: ['fmt'],
+    type: '@rules//data:staged',
+    stage: 'fmt',
     srcs: [jst.tree('.')],
   },
 }
