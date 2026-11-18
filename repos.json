@@ -1,12 +1,6 @@
 {
   "main": "cares",
   "repositories": {
-    "targets": {
-      "repository": {
-        "type": "file",
-        "path": "targets"
-      }
-    },
     "cares": {
       "repository": {
         "type": "archive",
@@ -16,10 +10,10 @@
         "sha512": "466a94efda626e815a6ef7a890637056339f883d549ea6055e289fd8cd2391130e5682c905c0fb3bd7e955af7f6deb793562c170eb0ee066a4a62085a82ba470",
         "subdir": "c-ares-1.19.1"
       },
-      "target_root": "targets",
       "bindings": {
         "rules": "toolchain"
-      }
+      },
+      "target_root": "targets"
     },
     "toolchain": {
       "repository": "toolchain/rules",
@@ -31,7 +25,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/rules-cc",
         "branch": "master",
-        "commit": "9279f494cf11696d4ad28ad33480e1edfafb92c2",
+        "commit": "889fdd1f0d055589671cedb5b7694a35ad45e60c",
         "subdir": "rules"
       }
     },
@@ -40,8 +34,14 @@
         "type": "git",
         "repository": "https://github.com/jst-build/toolchains-cc.git",
         "branch": "system",
-        "commit": "c6ab89cb0f54ecf9dc7e7e37384466e81e9b09b4",
+        "commit": "5322682e189fa9344d1f83281fb53c850ca73af7",
         "subdir": "targets"
+      }
+    },
+    "targets": {
+      "repository": {
+        "type": "file",
+        "path": "targets"
       }
     }
   }

@@ -1,36 +1,45 @@
 {
   ares_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['OS'],
-    name: ['cares'],
-    'pkg-name': ['libcares'],
-    'pure C': ['YES'],
-    'private-defines':
+    type: '@rules//cc:library',
+    arguments_config: ['OS', 'BUILD_SHARED'],
+    name: 'cares',
+    pkg_name: 'libcares',
+    pure_C: true,
+    shared: $BUILD_SHARED,
+    version: '2.6.1',
+    pkg_version: '1.19.1',
+    soversion: '2',
+    // As upstream's src/lib/CMakeLists.txt: CARES_BUILDING_LIBRARY when
+    // building the shared library, CARES_STATICLIB otherwise (selects the
+    // CARES_EXTERN definition in ares.h).
+    private_defines:
       [
         'HAVE_CONFIG_H',
-        'CARES_STATICLIB',
+        if $BUILD_SHARED
+        then 'CARES_BUILDING_LIBRARY'
+        else 'CARES_STATICLIB',
       ]
-      + if jst.env('OS') == 'darwin' then
+      + if $OS == 'darwin' then
         ['_DARWIN_C_SOURCE']
-      else if jst.env('OS') == 'linux' then
+      else if $OS == 'linux' then
         [
           '_GNU_SOURCE',
           '_POSIX_C_SOURCE=199309L',
           '_XOPEN_SOURCE=600',
         ]
-      else if jst.env('OS') == 'sunos' then
+      else if $OS == 'sunos' then
         [
           '__EXTENSIONS__',
           '_REENTRANT',
           '_XOPEN_SOURCE=600',
         ]
-      else if jst.env('OS') == 'aix' then
+      else if $OS == 'aix' then
         [
           '_ALL_SOURCE',
           '_XOPEN_SOURCE=600',
           '_USE_IRS',
         ]
-      else if jst.env('OS') == 'windows' then
+      else if $OS == 'windows' then
         [
           'WIN32_LEAN_AND_MEAN',
           '_CRT_SECURE_NO_DEPRECATE',
@@ -101,7 +110,7 @@
     ],
     hdrs: [
       'ares_config_h',
-      @'//include:ares_include_headers',
+      '//include:ares_include_headers',
       'ares_android.h',
       'ares_data.h',
       'ares_getenv.h',
@@ -242,8 +251,8 @@
   },
 
   ares_config_h_gen: {
-    type: @'rules//CC/auto:config',
-    name: ['ares_config.h'],
-    guard: ['ARES_CONFIG_H'],
+    type: '@rules//cc/auto:config',
+    name: 'ares_config.h',
+    guard: 'ARES_CONFIG_H',
   },
 }
