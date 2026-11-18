@@ -6,7 +6,7 @@
   // matches that root, so no "stage" override is needed — the given
   // relative paths ARE the desired staged locations.
   hdrs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'ares_array.h',
       'ares_buf.h',

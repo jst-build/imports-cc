@@ -1,6 +1,6 @@
 {
   ares_include_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'ares.h',
       'ares_build.h',
