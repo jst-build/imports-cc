@@ -1,42 +1,51 @@
 // Options supported by this project
-local options_doc = {
-  OS: ['Operating system to build for.'],
-  ARCH: [|||
+local options = [
+  ['OS', 'Operating system to build for.'],
+  ['ARCH', |||
     The underlying architecture. Used as a default for "TARGET_ARCH" if that
     is not set.
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  TARGET_ARCH: ['The architecture for which to build the binary.'],
-  TOOLCHAIN_CONFIG: [|||
+  ['TARGET_ARCH', 'The architecture for which to build the binary.'],
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  CC: ['The C compiler to use.'],
-  CFLAGS: ['The C compiler flags to use.'],
-  ADD_CFLAGS: ['Additional C compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ["Build as position independent code."],
-  AR: ['The archiver to use.'],
-  ENV: [|||
+  ['CC', 'The C compiler to use.'],
+  ['CFLAGS', 'The C compiler flags to use.'],
+  ['ADD_CFLAGS', 'Additional C compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-};
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
 
 {
   // Default target: installs the library and its public headers into a
@@ -44,15 +53,15 @@ local options_doc = {
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs the zlib library into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Installs the zlib library into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
   // this project into a single LOCALBASE-shaped tree.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: ['zlib'],
   },
 
@@ -60,9 +69,9 @@ local options_doc = {
   zlib: {
     type: 'export',
     target: 'zlib_configured',
-    doc: ['zlib (https://zlib.net), a general-purpose lossless compression library.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'zlib (https://zlib.net), a general-purpose lossless compression library.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Fills in a sane default for "TARGET_ARCH" (falling back to "ARCH").
@@ -71,15 +80,22 @@ local options_doc = {
     arguments_config: ['ARCH', 'TARGET_ARCH'],
     target: 'zlib_unexported',
     config: {
-      TARGET_ARCH: jst.env('TARGET_ARCH', default=jst.env('ARCH')),
+      TARGET_ARCH: jst.env('TARGET_ARCH', default=$ARCH),
     },
   },
 
   zlib_unexported: {
-    type: @'rules//CC:library',
-    name: ['z'],
-    'pkg-name': ['zlib'],
-    'pure C': ['YES'],
+    type: '@rules//cc:library',
+    name: 'z',
+    pkg_name: 'zlib',
+    arguments_config: ['BUILD_SHARED'],
+    shared: $BUILD_SHARED,
+    version: '1.3.1',
+    soversion: '1',
+    // Upstream's DEFINE_SYMBOL for the shared library (selects dllexport in
+    // zconf.h on Windows; no effect elsewhere).
+    private_defines: if $BUILD_SHARED then ['ZLIB_DLL'],
+    pure_C: true,
     srcs: [
       'adler32.c',
       'compress.c',
@@ -101,7 +117,7 @@ local options_doc = {
       'zlib.h',
       'zconf.h',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'crc32.h',
       'deflate.h',
       'gzguts.h',
@@ -112,6 +128,6 @@ local options_doc = {
       'trees.h',
       'zutil.h',
     ],
-    'private-cflags': ['-Wno-implicit-function-declaration'],
+    private_cflags: ['-Wno-implicit-function-declaration'],
   },
 }

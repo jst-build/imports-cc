@@ -12,7 +12,7 @@ jst install -o .local
 ## How to import this Repository
 
 To import `zlib` to your repository, add the following code to the *imports
-section* of your `repos.in.json` and run `jst-lock` to generate the final
+section* of your `repos.in.json` and run `jst lock` to generate the final
 repository lock-file
 
 ```jsonc
@@ -31,7 +31,7 @@ repository lock-file
 
 The provided targets are either producing an installation directory
 (`{bin,lib,include}`) or a build dependency target, to be consumed via the
-`deps` field of `//CC:binary` and `//CC:library` rules.
+`deps` field of `//cc:binary` and `//cc:library` rules.
 
 Available targets are:
 
@@ -45,19 +45,26 @@ Available targets are:
 | `OS` | Operating system to build for. |
 | `ARCH` | The underlying architecture. Used as a default for `TARGET_ARCH` if that is not set. |
 | `TARGET_ARCH` | The architecture for which to build the binary. |
-| `DEBUG` | Map enabling and configuring the debug version. Specify a map that is logically true (e.g., non-null, non-empty map) to enable debug mode. |
 | `TOOLCHAIN_CONFIG` | The toolchain configuration. Use field `FAMILY` to specify the compiler family. |
+| `DEBUG` | Either `true` to build the debug version, or a map enabling and configuring the debug version. |
 | `CC` | The C compiler to use. |
 | `CFLAGS` | The C compiler flags to use. |
 | `ADD_CFLAGS` | Additional C compiler flags. |
 | `ADD_LDFLAGS` | Additional linker flags. |
+| `BUILD_POSITION_INDEPENDENT` | Build as position independent code. |
 | `AR` | The archiver to use. |
 | `ENV` | Map from strings to strings. The build environment to be used for build actions. Typically used to include an unusual value of `PATH`. |
 | `LOCALBASE` | Use this localbase for building against system libs (e.g., `"/usr"`). |
 | `PKG_CONFIG_ARGS` | Additional `pkg-config` arguments (e.g. `"--define-prefix"` or `"--static"`) |
+| `BUILD_SHARED` | Boolean. Build all libraries as shared libraries. Default `false`. |
 
 > This list is generated — run `jst describe` for the always-current,
 > authoritative version.
+
+> **Example:** Build all libraries as shared libraries:
+> ```sh
+> jst install -o .local -DBUILD_SHARED
+> ```
 
 ## Repository Remapping
 
@@ -71,7 +78,7 @@ The toolchain for building this library can be changed by remapping the
   { // ...
     "repos": [{
       "alias": "zlib",
-      "map": {"toolchain": "my-custom-toolchain"}
+      "remap": {"toolchain": "my-custom-toolchain"}
     }]
   }
   // ...
