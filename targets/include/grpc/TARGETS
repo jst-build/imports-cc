@@ -1,6 +1,6 @@
 {
   gpr_public_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'impl/codegen/atm.h',
       'impl/codegen/atm_gcc_atomic.h',
@@ -36,7 +36,7 @@
       'support/thd_id.h',
       'support/time.h',
     ],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   // Same content as "gpr_public_headers", as a real "CC:library" instead
@@ -46,7 +46,7 @@
   // prefix. Kept separate from "gpr_public_headers" itself (used elsewhere
   // by stage-less consumers) to avoid disturbing a working target.
   gpr_public_headers_lib: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     hdrs: [
       'impl/codegen/atm.h',
       'impl/codegen/atm_gcc_atomic.h',
@@ -82,11 +82,11 @@
       'support/thd_id.h',
       'support/time.h',
     ],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   grpc_public_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'byte_buffer.h',
       'byte_buffer_reader.h',
@@ -138,6 +138,6 @@
       'status.h',
       'support/workaround_list.h',
     ],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 }

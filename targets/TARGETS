@@ -1,65 +1,63 @@
 // Options supported by this project
-local options_doc = {
-  OS: ['Operating system to build for.'],
-  ARCH: [|||
+local options = [
+  ['OS', 'Operating system to build for.'],
+  ['ARCH', |||
     The underlying architecture. Is taken as a default for "TARGET_ARCH".
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  HOST_ARCH: ['The architecture on which the build actions are carried out.'],
-  TARGET_ARCH: ['The architecture for which to build the binary.'],
-  TOOLCHAIN_CONFIG: [|||
+  ['HOST_ARCH', 'The architecture on which the build actions are carried out.'],
+  ['TARGET_ARCH', 'The architecture for which to build the binary.'],
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  CC: ['The C compiler to use.'],
-  CFLAGS: ['The C compiler flags to use.'],
-  ADD_CFLAGS: ['Additional C compiler flags.'],
-  CXX: ['The C++ compiler to use.'],
-  CXXFLAGS: ['The C++ compiler flags to use.'],
-  ADD_CXXFLAGS: ['Additional C++ compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ['Build as position independent code.'],
-  AR: ['The archiver to use.'],
-  ENV: [|||
+  ['CC', 'The C compiler to use.'],
+  ['CFLAGS', 'The C compiler flags to use.'],
+  ['ADD_CFLAGS', 'Additional C compiler flags.'],
+  ['CXX', 'The C++ compiler to use.'],
+  ['CXXFLAGS', 'The C++ compiler flags to use.'],
+  ['ADD_CXXFLAGS', 'Additional C++ compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-  GRPC_BUILD_SHARED: [|||
-    Boolean. Build shared ("*.so") grpc libraries instead of static ("*.a")
-    ones. Default "false".
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
   |||],
-  PROTOBUF_BUILD_SHARED: [|||
-    Boolean. Build shared ("*.so") protobuf libraries instead of static ("*.a")
-    ones. Default "false".
-  |||],
-};
+];
 
-local flex_vars = jst.keys(options_doc);
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
 
-// Shared/static selection and shared-object soversion. Mirrors upstream's
-// own "gRPC_CORE_VERSION"/"gRPC_CORE_SOVERSION" ("56.0.0"/"56", for the C
-// libraries: address_sorting, gpr, grpc, grpc_unsecure, upb) and
-// "gRPC_CPP_VERSION"/"gRPC_CPP_SOVERSION" ("1.83.0"/"1.83", for the C++
-// libraries: grpc++, grpc++_unsecure, grpc_plugin_support) in this
-// release's own CMakeLists.txt.
-local is_shared = if $'GRPC_BUILD_SHARED' then ['yes'];
-local core_soversion = ['56', '0', '0'];
-local cpp_soversion = ['1', '83', '0'];
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
+
+// Upstream's "gRPC_CORE_VERSION"/"gRPC_CORE_SOVERSION", used for the C
+// libraries (gpr, grpc, grpc_unsecure), and
+// "gRPC_CPP_VERSION"/"gRPC_CPP_SOVERSION", used for the C++ libraries (grpc++,
+// grpc++_unsecure), as in this release's own CMakeLists.txt.
+local core_version = '56.0.0';
+local core_soversion = '56';
+local cpp_version = '1.83.0';
+local cpp_soversion = '1.83';
 
 {
   // Default target: installs gRPC's libraries, the protoc plugin, and
@@ -68,21 +66,21 @@ local cpp_soversion = ['1', '83', '0'];
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs gRPC and its protoc plugin into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    doc: 'Installs gRPC and its protoc plugin into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
   // this project into a single LOCALBASE-shaped tree.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: [
       'grpc',
       'grpc_unsecure',
       'gpr',
-      'grpc++',
-      'grpc++_unsecure',
+      'grpcxx',
+      'grpcxx_unsecure',
       'grpc_cpp_plugin',
       'grpc_csharp_plugin',
       'grpc_node_plugin',
@@ -95,130 +93,105 @@ local cpp_soversion = ['1', '83', '0'];
 
   grpc: {
     type: 'export',
-    doc: ['The gRPC core library (secure build, C API).'],
+    doc: 'The gRPC core library (secure build, C API).',
     target: 'grpc_unexported',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Same as "grpc", but built without TLS/security support (no SSL dependency).
   grpc_unsecure: {
     type: 'export',
-    doc: ['The gRPC core library (no TLS/security support, C API).'],
+    doc: 'The gRPC core library (no TLS/security support, C API).',
     target: 'grpc_unsecure_unexported',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   gpr: {
     type: 'export',
-    doc: ['gRPC\'s portability layer (platform/OS abstraction utilities).'],
+    doc: "gRPC's portability layer (platform/OS abstraction utilities).",
     target: 'gpr_unexported',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
-  'grpc++': {
+  grpcxx: {
     type: 'export',
-    doc: ['The gRPC C++ API, built on top of the gRPC core library.'],
-    target: 'grpc++_unexported',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    doc: 'The gRPC C++ API, built on top of the gRPC core library.',
+    target: 'grpcxx_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Same as "grpc++", but built on top of "grpc_unsecure".
-  'grpc++_unsecure': {
+  grpcxx_unsecure: {
     type: 'export',
-    doc: ['The gRPC C++ API, built on top of the gRPC core library (no TLS/security support).'],
-    target: 'grpc++_unsecure_unexported',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
-  },
-
-  // Internal library needed by the protoc plugins (not part of INSTALL).
-  address_sorting: {
-    type: 'export',
-    doc: ['gRPC\'s internal address-sorting library (RFC 6724).'],
-    target: 'address_sorting_unexported',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    doc: 'The gRPC C++ API, built on top of the gRPC core library (no TLS/security support).',
+    target: 'grpcxx_unsecure_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   grpc_cpp_plugin: {
     type: 'export',
-    doc: [
-      'The protoc plugin that generates gRPC C++ service stubs from .proto files.',
-      '',
-      'This target typically is used as an implicit dependency of',
-      'the protobuffer rules.',
-    ],
-    target: @'//src/compiler:grpc_cpp_plugin',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    doc: |||
+      The protoc plugin that generates gRPC C++ service stubs from .proto files.
+
+      This target typically is used as an implicit dependency of
+      the protobuffer rules.
+    |||,
+    target: '//src/compiler:grpc_cpp_plugin',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   grpc_csharp_plugin: {
     type: 'export',
-    doc: ['The protoc plugin that generates gRPC C# service stubs from .proto files.'],
-    target: @'//src/compiler:grpc_csharp_plugin',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    doc: 'The protoc plugin that generates gRPC C# service stubs from .proto files.',
+    target: '//src/compiler:grpc_csharp_plugin',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   grpc_node_plugin: {
     type: 'export',
-    doc: ['The protoc plugin that generates gRPC node.js service stubs from .proto files.'],
-    target: @'//src/compiler:grpc_node_plugin',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    doc: 'The protoc plugin that generates gRPC node.js service stubs from .proto files.',
+    target: '//src/compiler:grpc_node_plugin',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   grpc_objective_c_plugin: {
     type: 'export',
-    doc: ['The protoc plugin that generates gRPC Obj-C service stubs from .proto files.'],
-    target: @'//src/compiler:grpc_objective_c_plugin',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    doc: 'The protoc plugin that generates gRPC Obj-C service stubs from .proto files.',
+    target: '//src/compiler:grpc_objective_c_plugin',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   grpc_php_plugin: {
     type: 'export',
-    doc: ['The protoc plugin that generates gRPC PHP service stubs from .proto files.'],
-    target: @'//src/compiler:grpc_php_plugin',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    doc: 'The protoc plugin that generates gRPC PHP service stubs from .proto files.',
+    target: '//src/compiler:grpc_php_plugin',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   grpc_python_plugin: {
     type: 'export',
-    doc: ['The protoc plugin that generates gRPC Python service stubs from .proto files.'],
-    target: @'//src/compiler:grpc_python_plugin',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
+    doc: 'The protoc plugin that generates gRPC Python service stubs from .proto files.',
+    target: '//src/compiler:grpc_python_plugin',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   grpc_ruby_plugin: {
     type: 'export',
-    doc: ['The protoc plugin that generates gRPC Ruby service stubs from .proto files.'],
-    target: @'//src/compiler:grpc_ruby_plugin',
-    config_doc: options_doc,
-    flexible_config: flex_vars,
-  },
-
-  address_sorting_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['GRPC_BUILD_SHARED'],
-    name: ['address_sorting'],
-    shared: is_shared,
-    soversion: core_soversion,
-    'pure C': ['yes'],
-    hdrs: [@'//third_party/address_sorting/include:hdrs'],
-    srcs: [
-      'third_party/address_sorting/address_sorting.c',
-      'third_party/address_sorting/address_sorting_posix.c',
-      'third_party/address_sorting/address_sorting_windows.c',
-    ],
-    'private-hdrs': ['third_party/address_sorting/address_sorting_internal.h'],
+    doc: 'The protoc plugin that generates gRPC Ruby service stubs from .proto files.',
+    target: '//src/compiler:grpc_ruby_plugin',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Header collection: upstream's CMake exposes the whole repository root
@@ -233,7 +206,7 @@ local cpp_soversion = ['1', '83', '0'];
   // implementation, and without these headers leaking into any consumer's
   // own public "INSTALL" surface.
   gpr_internal_hdrs: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     hdrs: [
       'src/core/config/config_vars.h',
       'src/core/config/load_config.h',
@@ -261,38 +234,39 @@ local cpp_soversion = ['1', '83', '0'];
       'src/core/util/useful.h',
     ],
     deps: [
-      @'absl//:any_invocable',
-      @'absl//:base',
-      @'absl//:bind_front',
-      @'absl//:bits',
-      @'absl//:check',
-      @'absl//:cleanup',
-      @'absl//:config',
-      @'absl//:cord',
-      @'absl//:core_headers',
-      @'absl//:flags',
-      @'absl//:flags_marshalling',
-      @'absl//:log',
-      @'absl//:log_globals',
-      @'absl//:log_severity',
-      @'absl//:memory',
-      @'absl//:optional',
-      @'absl//:random_random',
-      @'absl//:status',
-      @'absl//:str_format',
-      @'absl//:strings',
-      @'absl//:synchronization',
-      @'absl//:time',
+      '@absl//:any_invocable',
+      '@absl//:base',
+      '@absl//:bind_front',
+      '@absl//:bits',
+      '@absl//:check',
+      '@absl//:cleanup',
+      '@absl//:config',
+      '@absl//:cord',
+      '@absl//:core_headers',
+      '@absl//:flags',
+      '@absl//:flags_marshalling',
+      '@absl//:log',
+      '@absl//:log_globals',
+      '@absl//:log_severity',
+      '@absl//:memory',
+      '@absl//:optional',
+      '@absl//:random_random',
+      '@absl//:status',
+      '@absl//:str_format',
+      '@absl//:strings',
+      '@absl//:synchronization',
+      '@absl//:time',
     ],
   },
 
   gpr_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['GRPC_BUILD_SHARED'],
-    name: ['gpr'],
-    shared: is_shared,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'gpr',
+    shared: $BUILD_SHARED,
+    version: core_version,
     soversion: core_soversion,
-    hdrs: [@'//include/grpc:gpr_public_headers'],
+    hdrs: ['//include/grpc:gpr_public_headers'],
     srcs: [
       'src/core/config/config_vars.cc',
       'src/core/config/config_vars_non_generated.cc',
@@ -335,7 +309,7 @@ local cpp_soversion = ['1', '83', '0'];
       'src/core/util/windows/time.cc',
       'src/core/util/windows/tmpfile.cc',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'src/core/config/config_vars.h',
       'src/core/config/load_config.h',
       'src/core/lib/event_engine/thread_local.h',
@@ -362,28 +336,31 @@ local cpp_soversion = ['1', '83', '0'];
       'src/core/util/useful.h',
     ],
     deps: [
-      @'absl//:any_invocable',
-      @'absl//:base',
-      @'absl//:bind_front',
-      @'absl//:bits',
-      @'absl//:check',
-      @'absl//:cleanup',
-      @'absl//:config',
-      @'absl//:cord',
-      @'absl//:core_headers',
-      @'absl//:flags',
-      @'absl//:flags_marshalling',
-      @'absl//:log',
-      @'absl//:log_globals',
-      @'absl//:log_severity',
-      @'absl//:memory',
-      @'absl//:optional',
-      @'absl//:random_random',
-      @'absl//:status',
-      @'absl//:str_format',
-      @'absl//:strings',
-      @'absl//:synchronization',
-      @'absl//:time',
+      '@absl//:any_invocable',
+      '@absl//:strings',
+    ],
+    private_deps: [
+      '@absl//:base',
+      '@absl//:bind_front',
+      '@absl//:bits',
+      '@absl//:check',
+      '@absl//:cleanup',
+      '@absl//:config',
+      '@absl//:cord',
+      '@absl//:core_headers',
+      '@absl//:flags',
+      '@absl//:flags_marshalling',
+      '@absl//:log',
+      '@absl//:log_globals',
+      '@absl//:log_severity',
+      '@absl//:memory',
+      '@absl//:optional',
+      '@absl//:random_random',
+      '@absl//:status',
+      '@absl//:statusor',
+      '@absl//:str_format',
+      '@absl//:synchronization',
+      '@absl//:time',
     ],
   },
 
@@ -394,7 +371,7 @@ local cpp_soversion = ['1', '83', '0'];
   // directory). Never gpr's own object files or grpc's own object files —
   // "grpc_unexported" alone still compiles them.
   grpc_internal_hdrs: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     hdrs: [
       'src/core/call/call_arena_allocator.h',
       'src/core/call/call_destination.h',
@@ -1059,58 +1036,66 @@ local cpp_soversion = ['1', '83', '0'];
       'src/core/xds/xds_client/xds_resource_type.h',
       'src/core/xds/xds_client/xds_resource_type_impl.h',
       'src/core/xds/xds_client/xds_transport.h',
-      @'//third_party/xxhash:hdrs',
+      '//third_party/xxhash:hdrs',
     ],
     deps: [
-      'address_sorting',
       'gpr',
-      @'absl//:algorithm_container',
-      @'absl//:btree',
-      @'absl//:flat_hash_map',
-      @'absl//:flat_hash_set',
-      @'absl//:function_ref',
-      @'absl//:hash',
-      @'absl//:inlined_vector',
-      @'absl//:no_destructor',
-      @'absl//:node_hash_map',
-      @'absl//:random_bit_gen_ref',
-      @'absl//:random_distributions',
-      @'absl//:span',
-      @'absl//:statusor',
-      @'absl//:string_view',
-      @'absl//:type_traits',
-      @'absl//:utility',
-      @'cares//:ares',
-      @'re2//:re2',
-      @'ssl//:ssl',
-      @'zlib//:zlib',
+      '@absl//:algorithm_container',
+      '@absl//:btree',
+      '@absl//:flat_hash_map',
+      '@absl//:flat_hash_set',
+      '@absl//:function_ref',
+      '@absl//:hash',
+      '@absl//:inlined_vector',
+      '@absl//:no_destructor',
+      '@absl//:node_hash_map',
+      '@absl//:random_bit_gen_ref',
+      '@absl//:random_distributions',
+      '@absl//:span',
+      '@absl//:statusor',
+      '@absl//:string_view',
+      '@absl//:type_traits',
+      '@absl//:utility',
+      '@cares//:ares',
+      '@re2//:re2',
+      '@ssl//:ssl',
+      '@zlib//:zlib',
       // Unlike on "grpc_unexported" itself, upb belongs in this target's
       // own real "deps": this header collection is only ever consumed via
       // "private-deps" from "grpc++"/"grpc++_unsecure" in the first place,
       // which is where the "don't leak upb publicly" boundary is actually
       // enforced — a "private-deps" edge here would stop upb's headers
       // from propagating even that one hop, breaking property_list.h's own
-      // "#include <upb/text/encode.h>".
-      @'//third_party/upb/upb:upb_json_lib',
-      @'//third_party/upb/upb:upb_textformat_lib',
+      // "#include <upb/text/encode.h>". Only upb's headers, though: its code
+      // is part of "grpc"/"grpc_unsecure", so "grpc++" must not link it a
+      // second time.
+      '//third_party/upb/upb:upb_json_lib_hdrs',
+      '//third_party/upb/upb:upb_textformat_lib_hdrs',
       // Same reasoning: these headers must propagate onward to "grpc++".
-      @'//src/core/ext/upb-gen:upbgen',
-      @'//src/core/ext/upbdefs-gen:upbdefsgen',
+      // Only the header collections, though: the generated code itself is
+      // part of "grpc"/"grpc_unsecure" (as upstream), so "grpc++" must not
+      // link it a second time.
+      '//src/core/ext/upb-gen:upbgen_hdrs',
+      '//src/core/ext/upbdefs-gen:upbdefsgen_hdrs',
     ],
-    // "wkt_bootstrap" (grpc's own checked-in google/protobuf well-known-type
-    // bootstrap) is needed only for compiling this collection's own srcs
-    // indirectly through grpc_unexported — never referenced by any public
-    // header — so it stays private even here.
-    'private-deps': ['gpr_internal_hdrs', @'//src/core/ext/upb-gen/google/protobuf:wkt_bootstrap'],
+    // "wkt_hdrs" (the headers of grpc's own checked-in google/protobuf
+    // well-known-type bootstrap) is needed only for compiling this
+    // collection's own srcs indirectly through grpc_unexported — never
+    // referenced by any public header — so it stays private even here.
+    private_deps: [
+      'gpr_internal_hdrs',
+      '//src/core/ext/upb-gen/google/protobuf:wkt_hdrs',
+    ],
   },
 
   grpc_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['GRPC_BUILD_SHARED'],
-    name: ['grpc'],
-    shared: is_shared,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'grpc',
+    shared: $BUILD_SHARED,
+    version: core_version,
     soversion: core_soversion,
-    hdrs: [@'//include/grpc:grpc_public_headers'],
+    hdrs: ['//include/grpc:grpc_public_headers'],
     srcs: [
       'src/core/call/call_arena_allocator.cc',
       'src/core/call/call_filters.cc',
@@ -1673,7 +1658,7 @@ local cpp_soversion = ['1', '83', '0'];
       'src/core/xds/xds_client/xds_bootstrap.cc',
       'src/core/xds/xds_client/xds_client.cc',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'src/core/call/call_arena_allocator.h',
       'src/core/call/call_destination.h',
       'src/core/call/call_filters.h',
@@ -2337,55 +2322,69 @@ local cpp_soversion = ['1', '83', '0'];
       'src/core/xds/xds_client/xds_resource_type.h',
       'src/core/xds/xds_client/xds_resource_type_impl.h',
       'src/core/xds/xds_client/xds_transport.h',
-      @'//third_party/xxhash:hdrs',
+      '//third_party/xxhash:hdrs',
     ],
     deps: [
-      'address_sorting',
       'gpr',
-      @'absl//:algorithm_container',
-      @'absl//:btree',
-      @'absl//:flat_hash_map',
-      @'absl//:flat_hash_set',
-      @'absl//:function_ref',
-      @'absl//:hash',
-      @'absl//:inlined_vector',
-      @'absl//:no_destructor',
-      @'absl//:node_hash_map',
-      @'absl//:random_bit_gen_ref',
-      @'absl//:random_distributions',
-      @'absl//:span',
-      @'absl//:statusor',
-      @'absl//:string_view',
-      @'absl//:type_traits',
-      @'absl//:utility',
-      @'cares//:ares',
-      @'re2//:re2',
-      @'ssl//:ssl',
-      @'zlib//:zlib',
+      '@absl//:span',
+      '@absl//:status',
+      '@absl//:statusor',
+      '@absl//:string_view',
+      '@absl//:utility',
     ],
-    // upb (json/textformat codecs) and "wkt_bootstrap" (grpc's own checked-in
-    // google/protobuf well-known-type bootstrap) are real link dependencies
-    // of "grpc" but never appear in any of its own public headers (confirmed:
-    // no "#include <upb/...>" or "<google/protobuf/....upb.h>" anywhere
-    // under include/grpc(++|pp)) — kept private so they don't leak into the
+    // upb (json/textformat codecs), the well-known types ("upb_wkt_lib"),
+    // and the upb-generated code are real link dependencies of "grpc" but
+    // never appear in any of its own public headers (confirmed: no
+    // "#include <upb/...>" or "<google/protobuf/....upb.h>" anywhere under
+    // include/grpc(++|pp)) — kept private so they don't leak into the
     // installed public header surface.
-    'private-deps': [
+    private_deps: [
       'gpr_internal_hdrs',
-      @'//third_party/upb/upb:upb_json_lib',
-      @'//third_party/upb/upb:upb_textformat_lib',
-      @'//src/core/ext/upb-gen/google/protobuf:wkt_bootstrap',
-      @'//src/core/ext/upb-gen:upbgen',
-      @'//src/core/ext/upbdefs-gen:upbdefsgen',
+      '//third_party/upb/upb:upb_json_lib',
+      '//third_party/upb/upb:upb_textformat_lib',
+      // all of upb as direct dependencies, so that a shared "grpc" contains
+      // it completely (upb is always static)
+      '//third_party/upb/upb:upb_base_lib',
+      '//third_party/upb/upb:upb_mem_lib',
+      '//third_party/upb/upb:upb_hash_lib',
+      '//third_party/upb/upb:upb_mini_table_lib',
+      '//third_party/upb/upb:upb_message_lib',
+      '//third_party/upb/upb:upb_wire_lib',
+      '//third_party/upb/upb:upb_mini_descriptor_lib',
+      '//third_party/upb/upb:upb_reflection_lib',
+      '//third_party/upb/upb:upb_lex_lib',
+      '//src/core/ext/upb-gen/google/protobuf:upb_descriptor_lib',
+      '//src/core/ext/upb-gen/google/protobuf:upb_wkt_lib',
+      '//src/core/ext/upb-gen:upbgen',
+      '//src/core/ext/upbdefs-gen:upbdefsgen',
+      '//third_party/address_sorting:address_sorting',
+      '@absl//:algorithm_container',
+      '@absl//:btree',
+      '@absl//:flat_hash_map',
+      '@absl//:flat_hash_set',
+      '@absl//:function_ref',
+      '@absl//:hash',
+      '@absl//:inlined_vector',
+      '@absl//:no_destructor',
+      '@absl//:node_hash_map',
+      '@absl//:random_bit_gen_ref',
+      '@absl//:random_distributions',
+      '@absl//:type_traits',
+      '@cares//:ares',
+      '@re2//:re2',
+      '@ssl//:ssl',
+      '@zlib//:zlib',
     ],
   },
 
   grpc_unsecure_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['GRPC_BUILD_SHARED'],
-    name: ['grpc_unsecure'],
-    shared: is_shared,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'grpc_unsecure',
+    shared: $BUILD_SHARED,
+    version: core_version,
     soversion: core_soversion,
-    hdrs: [@'//include/grpc:grpc_public_headers'],
+    hdrs: ['//include/grpc:grpc_public_headers'],
     srcs: [
       'src/core/call/call_arena_allocator.cc',
       'src/core/call/call_filters.cc',
@@ -2810,7 +2809,7 @@ local cpp_soversion = ['1', '83', '0'];
       'src/core/util/wait_for_single_owner.cc',
       'src/core/util/work_serializer.cc',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'src/core/call/call_arena_allocator.h',
       'src/core/call/call_destination.h',
       'src/core/call/call_filters.h',
@@ -3337,50 +3336,64 @@ local cpp_soversion = ['1', '83', '0'];
       'src/core/util/work_serializer.h',
       'src/core/util/xxhash_inline.h',
       'src/core/xds/grpc/certificate_provider_store_interface.h',
-      @'//third_party/xxhash:hdrs',
+      '//third_party/xxhash:hdrs',
     ],
     deps: [
-      'address_sorting',
       'gpr',
-      @'absl//:algorithm_container',
-      @'absl//:btree',
-      @'absl//:flat_hash_map',
-      @'absl//:flat_hash_set',
-      @'absl//:function_ref',
-      @'absl//:hash',
-      @'absl//:inlined_vector',
-      @'absl//:no_destructor',
-      @'absl//:node_hash_map',
-      @'absl//:random_bit_gen_ref',
-      @'absl//:random_distributions',
-      @'absl//:span',
-      @'absl//:statusor',
-      @'absl//:string_view',
-      @'absl//:type_traits',
-      @'absl//:utility',
-      @'cares//:ares',
-      @'zlib//:zlib',
+      '@absl//:span',
+      '@absl//:status',
+      '@absl//:statusor',
+      '@absl//:string_view',
+      '@absl//:utility',
     ],
-    // upb (textformat codec) and "wkt_bootstrap" are real link dependencies
-    // of "grpc_unsecure" but never appear in any of its own public headers
-    // — kept private so they don't leak into the installed public header
-    // surface.
-    'private-deps': [
+    // upb (textformat codec), the well-known types ("upb_wkt_lib"), and the
+    // upb-generated code are real link dependencies of "grpc_unsecure" but
+    // never appear in any of its own public headers — kept private so they
+    // don't leak into the installed public header surface.
+    private_deps: [
       'gpr_internal_hdrs',
-      @'//third_party/upb/upb:upb_textformat_lib',
-      @'//src/core/ext/upb-gen/google/protobuf:wkt_bootstrap',
-      @'//src/core/ext/upb-gen:upbgen_unsecure',
-      @'//src/core/ext/upbdefs-gen:upbdefsgen_unsecure',
+      '//third_party/upb/upb:upb_textformat_lib',
+      // all of upb as direct dependencies, so that a shared "grpc_unsecure"
+      // contains it completely (upb is always static)
+      '//third_party/upb/upb:upb_base_lib',
+      '//third_party/upb/upb:upb_mem_lib',
+      '//third_party/upb/upb:upb_hash_lib',
+      '//third_party/upb/upb:upb_mini_table_lib',
+      '//third_party/upb/upb:upb_message_lib',
+      '//third_party/upb/upb:upb_wire_lib',
+      '//third_party/upb/upb:upb_mini_descriptor_lib',
+      '//third_party/upb/upb:upb_reflection_lib',
+      '//third_party/upb/upb:upb_lex_lib',
+      '//src/core/ext/upb-gen/google/protobuf:upb_descriptor_lib',
+      '//src/core/ext/upb-gen/google/protobuf:upb_wkt_lib',
+      '//src/core/ext/upb-gen:upbgen_unsecure',
+      '//src/core/ext/upbdefs-gen:upbdefsgen_unsecure',
+      '//third_party/address_sorting:address_sorting',
+      '@absl//:algorithm_container',
+      '@absl//:btree',
+      '@absl//:flat_hash_map',
+      '@absl//:flat_hash_set',
+      '@absl//:function_ref',
+      '@absl//:hash',
+      '@absl//:inlined_vector',
+      '@absl//:no_destructor',
+      '@absl//:node_hash_map',
+      '@absl//:random_bit_gen_ref',
+      '@absl//:random_distributions',
+      '@absl//:type_traits',
+      '@cares//:ares',
+      '@zlib//:zlib',
     ],
   },
 
-  'grpc++_unexported': {
-    type: @'rules//CC:library',
-    arguments_config: ['GRPC_BUILD_SHARED'],
-    name: ['grpc++'],
-    shared: is_shared,
+  grpcxx_unexported: {
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'grpc++',
+    shared: $BUILD_SHARED,
+    version: cpp_version,
     soversion: cpp_soversion,
-    hdrs: [@'//include/grpc++:grpc++_public_headers', @'//include/grpcpp:grpcpp_public_headers'],
+    hdrs: ['//include/grpc++:grpcxx_public_headers', '//include/grpcpp:grpcpp_public_headers'],
     srcs: [
       'src/core/client_channel/virtual_channel.cc',
       'src/cpp/client/call_context_registry.cc',
@@ -3435,7 +3448,7 @@ local cpp_soversion = ['1', '83', '0'];
       'src/cpp/util/string_ref.cc',
       'src/cpp/util/time_cc.cc',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'src/core/client_channel/virtual_channel.h',
       'src/core/telemetry/telemetry_label.h',
       'src/core/xds/grpc/xds_enabled_server.h',
@@ -3453,25 +3466,34 @@ local cpp_soversion = ['1', '83', '0'];
     ],
     deps: [
       'grpc',
-      @'absl//:absl_check',
-      @'absl//:absl_log',
-      @'absl//:charset',
-      @'absl//:dynamic_annotations',
-      @'absl//:layout',
-      @'absl//:prefetch',
-      @'absl//:strings_internal',
-      @'protobuf//:libprotobuf',
+      '@absl//:absl_check',
+      '@absl//:absl_log',
+      '@absl//:cord',
+      '@absl//:core_headers',
+      '@absl//:function_ref',
+      '@absl//:synchronization',
+      '@absl//:time',
+      '@protobuf//:libprotobuf',
     ],
-    'private-deps': ['gpr_internal_hdrs', 'grpc_internal_hdrs'],
+    private_deps: [
+      'gpr_internal_hdrs',
+      'grpc_internal_hdrs',
+      '@absl//:charset',
+      '@absl//:dynamic_annotations',
+      '@absl//:layout',
+      '@absl//:prefetch',
+      '@absl//:strings_internal',
+    ],
   },
 
-  'grpc++_unsecure_unexported': {
-    type: @'rules//CC:library',
-    arguments_config: ['GRPC_BUILD_SHARED'],
-    name: ['grpc++_unsecure'],
-    shared: is_shared,
+  grpcxx_unsecure_unexported: {
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'grpc++_unsecure',
+    shared: $BUILD_SHARED,
+    version: cpp_version,
     soversion: cpp_soversion,
-    hdrs: [@'//include/grpc++:grpc++_public_headers', @'//include/grpcpp:grpcpp_public_headers'],
+    hdrs: ['//include/grpc++:grpcxx_public_headers', '//include/grpcpp:grpcpp_public_headers'],
     srcs: [
       'src/core/client_channel/virtual_channel.cc',
       'src/cpp/client/call_context_registry.cc',
@@ -3516,7 +3538,7 @@ local cpp_soversion = ['1', '83', '0'];
       'src/cpp/util/string_ref.cc',
       'src/cpp/util/time_cc.cc',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'src/core/client_channel/virtual_channel.h',
       'src/core/telemetry/telemetry_label.h',
       'src/cpp/client/client_stats_interceptor.h',
@@ -3530,15 +3552,23 @@ local cpp_soversion = ['1', '83', '0'];
     ],
     deps: [
       'grpc_unsecure',
-      @'absl//:absl_check',
-      @'absl//:absl_log',
-      @'absl//:charset',
-      @'absl//:dynamic_annotations',
-      @'absl//:layout',
-      @'absl//:prefetch',
-      @'absl//:strings_internal',
-      @'protobuf//:libprotobuf',
+      '@absl//:absl_check',
+      '@absl//:absl_log',
+      '@absl//:cord',
+      '@absl//:core_headers',
+      '@absl//:function_ref',
+      '@absl//:synchronization',
+      '@absl//:time',
+      '@protobuf//:libprotobuf',
     ],
-    'private-deps': ['gpr_internal_hdrs', 'grpc_internal_hdrs'],
+    private_deps: [
+      'gpr_internal_hdrs',
+      'grpc_internal_hdrs',
+      '@absl//:charset',
+      '@absl//:dynamic_annotations',
+      '@absl//:layout',
+      '@absl//:prefetch',
+      '@absl//:strings_internal',
+    ],
   },
 }

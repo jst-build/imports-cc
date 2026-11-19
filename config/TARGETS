@@ -1,29 +1,38 @@
 local os = jst.env('OS', default='linux');
 local arch = jst.env('ARCH', default='x86_64');
 local target_arch = jst.env('TARGET_ARCH', default=arch);
-local toolchain_config = jst.env('TOOLCHAIN_CONFIG', default={});
-local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
+local config = jst.env('TOOLCHAIN_CONFIG', default={});
+local family = jst.get('FAMILY', config, default='unknown');
 
 {
-  defaults: {
-    type: @'//CC:defaults',
-    arguments_config: ['DEBUG', 'OS', 'ARCH', 'TARGET_ARCH', 'TOOLCHAIN_CONFIG'],
-    base: [@'base//CC:defaults'],
-    ADD_CFLAGS:
+  // C/C++ options: project-wide flags on top of the toolchain's options
+  cc_opts: {
+    type: '//cc:options',
+    arguments_config: [
+      'DEBUG',
+      'OS',
+      'ARCH',
+      'TARGET_ARCH',
+      'TOOLCHAIN_CONFIG',
+    ],
+    base: '@base//:cc_opts',
+    add_cflags:
       ['-std=c11']
-      + (if compiler_family != 'msvc' then
+      + (if family != 'msvc' then
            [
              '-Wno-unused-parameter',
              '-Wno-sign-compare',
              '-Wno-implicit-fallthrough',
              '-DOSATOMIC_USE_INLINED=1',
              '-Wno-attributes',
+             // As upstream's bazel/copts.bzl: deprecated Abseil/c-ares APIs.
+             '-Wno-deprecated-declarations',
            ])
-      + (if compiler_family == 'gnu' then
+      + (if family == 'gnu' then
            ['-Wno-clobbered', '-Wno-type-limits']
-         else if compiler_family == 'clang' then
+         else if family == 'clang' then
            ['-Wno-atomic-alignment'])
-      + (if jst.env('DEBUG') then
+      + (if $DEBUG then
            ['-D_DEBUG', '-DDEBUG']
          else
            ['-Wframe-larger-than=16384'])
@@ -36,9 +45,9 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
              '-D_UNICODE',
              '-DNOMINMAX',
            ]),
-    ADD_CXXFLAGS:
+    add_cxxflags:
       ['-std=c++17']
-      + (if compiler_family != 'msvc' then
+      + (if family != 'msvc' then
            [
              '-Wno-unused-parameter',
              '-Wno-uninitialized',
@@ -48,12 +57,14 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
              '-Wno-comment',
              '-Wno-attributes',
              '-Wno-unused-function',
+             // As upstream's bazel/copts.bzl: deprecated Abseil/c-ares APIs.
+             '-Wno-deprecated-declarations',
            ])
-      + (if jst.env('DEBUG') then
+      + (if $DEBUG then
            ['-D_DEBUG', '-DDEBUG']
          else
            ['-Wframe-larger-than=16384'])
-      + (if compiler_family == 'gnu' then
+      + (if family == 'gnu' then
            [
              '-Wno-array-bounds',
              '-Wno-unused-variable',
@@ -65,7 +76,7 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
              '-Wno-stringop-truncation',
              '-Wno-class-memaccess',
            ]
-         else if compiler_family == 'clang' then
+         else if family == 'clang' then
            [
              // Clang-only warning names; unconditionally listing them
              // under GCC produces "unrecognized command-line option" noise
@@ -86,5 +97,11 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
            ])
       + (if target_arch == 'arm' then
            ['-Wno-atomic-alignment']),
+  },
+
+  // further options needed by the rules used here, taken from the toolchain
+  sh_opts: {
+    type: '//shell:options',
+    base: '@base//:sh_opts',
   },
 }

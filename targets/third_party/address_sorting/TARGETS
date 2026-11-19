@@ -1,0 +1,18 @@
+{
+  // gRPC's internal address-sorting library (RFC 6724). As upb, always
+  // static: a direct dependency of "grpc"/"grpc_unsecure", so that a shared
+  // "grpc" contains it completely (as with Bazel; upstream's CMake installs
+  // it as a separate library, like the upb libraries).
+  address_sorting: {
+    type: '@rules//cc:library',
+    name: 'address_sorting',
+    pure_C: true,
+    hdrs: ['./include:hdrs'],
+    srcs: [
+      'address_sorting.c',
+      'address_sorting_posix.c',
+      'address_sorting_windows.c',
+    ],
+    private_hdrs: ['address_sorting_internal.h'],
+  },
+}

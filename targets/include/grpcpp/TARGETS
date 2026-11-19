@@ -1,6 +1,6 @@
 {
   grpcpp_public_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'alarm.h',
       'call_context_types.h',
@@ -142,7 +142,7 @@
       'virtual_channel.h',
       'xds_server_builder.h',
     ],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 
   // Needed only by grpc_plugin_support (protoc plugin support), not by
@@ -152,8 +152,8 @@
   // unlike referencing it through a "hdrs" field, does not get re-staged
   // under the consuming target's own "stage" prefix.
   grpcpp_config_proto_headers: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     hdrs: ['impl/codegen/config_protobuf.h'],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 }

@@ -5,7 +5,7 @@
   // directory position already matches that root, so no "stage" override
   // is needed).
   hdrs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['xxhash.h'],
   },
 }

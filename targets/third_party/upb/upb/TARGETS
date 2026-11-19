@@ -1,9 +1,11 @@
+// upb's libraries are always static: "grpc"/"grpc_unsecure" depend on all
+// of them directly, so a shared "grpc" contains them completely (once), and
+// its consumers use them from there.
 {
-  upb_base_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_base_lib'],
-    stage: ['upb'],
+  upb_base_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'base/descriptor_constants.h',
       'base/error_handler.h',
@@ -17,16 +19,23 @@
       'port/undef.inc',
       'port/vsnprintf_compat.h',
     ],
+  },
+
+  upb_base_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_base_lib',
+    stage: 'upb',
     srcs: [
       'base/status.c',
     ],
+    deps: ['upb_base_lib_hdrs'],
   },
 
-  upb_mem_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_mem_lib'],
-    stage: ['upb'],
+  upb_mem_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'mem/alloc.h',
       'mem/arena.h',
@@ -38,17 +47,24 @@
       'port/undef.inc',
       'port/vsnprintf_compat.h',
     ],
+  },
+
+  upb_mem_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_mem_lib',
+    stage: 'upb',
     srcs: [
       'mem/alloc.c',
       'mem/arena.c',
     ],
+    deps: ['upb_mem_lib_hdrs'],
   },
 
-  upb_hash_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_hash_lib'],
-    stage: ['upb'],
+  upb_hash_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'base/internal/endian.h',
       'base/internal/log2.h',
@@ -57,17 +73,24 @@
       'hash/int_table.h',
       'hash/str_table.h',
     ],
+    deps: ['upb_base_lib_hdrs', 'upb_mem_lib_hdrs'],
+  },
+
+  upb_hash_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_hash_lib',
+    stage: 'upb',
     srcs: [
       'hash/common.c',
     ],
-    components: ['upb_base_lib', 'upb_mem_lib'],
+    deps: ['upb_hash_lib_hdrs', 'upb_base_lib', 'upb_mem_lib'],
   },
 
-  upb_mini_table_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_mini_table_lib'],
-    stage: ['upb'],
+  upb_mini_table_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'message/internal/map_entry.h',
       'message/internal/types.h',
@@ -88,20 +111,27 @@
       'mini_table/message.h',
       'mini_table/sub.h',
     ],
+    deps: ['upb_hash_lib_hdrs'],
+  },
+
+  upb_mini_table_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_mini_table_lib',
+    stage: 'upb',
     srcs: [
       'mini_table/extension_registry.c',
       'mini_table/generated_registry.c',
       'mini_table/internal/message.c',
       'mini_table/message.c',
     ],
-    components: ['upb_hash_lib'],
+    deps: ['upb_mini_table_lib_hdrs', 'upb_hash_lib'],
   },
 
-  upb_message_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_message_lib'],
-    stage: ['upb'],
+  upb_message_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'message/accessors.h',
       'message/array.h',
@@ -117,6 +147,16 @@
       'message/message.h',
       'message/value.h',
     ],
+    deps: [
+      'upb_mini_table_lib_hdrs',
+    ],
+  },
+
+  upb_message_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_message_lib',
+    stage: 'upb',
     srcs: [
       'message/accessors.c',
       'message/array.c',
@@ -128,15 +168,15 @@
       'message/message.c',
     ],
     deps: [
+      'upb_message_lib_hdrs',
       'upb_mini_table_lib',
     ],
   },
 
-  upb_wire_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_wire_lib'],
-    stage: ['upb'],
+  upb_wire_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'message/internal/iterator.h',
       'wire/decode.h',
@@ -150,6 +190,18 @@
       'wire/types.h',
       'wire/writer.h',
     ],
+    deps: [
+      'upb_message_lib_hdrs',
+      // as in upstream's Bazel build (upb and utf8_range from protobuf)
+      '@protobuf//:utf8_range',
+    ],
+  },
+
+  upb_wire_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_wire_lib',
+    stage: 'upb',
     srcs: [
       'message/internal/iterator.c',
       'wire/decode.c',
@@ -158,33 +210,46 @@
       'wire/internal/decoder.c',
       'wire/reader.c',
     ],
-    components: ['upb_message_lib'],
     deps: [
-      @'protobuf//:utf8_range',
+      'upb_wire_lib_hdrs',
+      'upb_message_lib',
+      // as in upstream's Bazel build (upb and utf8_range from protobuf)
+      '@protobuf//:utf8_range',
     ],
   },
 
-  // "hdrs"/"srcs" field entries (including "@'...'" references) are always
+  // "hdrs"/"srcs" field entries (including "'@...'" references) are always
   // re-staged under this library's own "stage" prefix; a "deps" edge is
   // not — it keeps the dependency's own independently-resolved position.
   // "generated_code_support.h" is a real upb file (needs the "upb/"
   // prefix), so it gets its own tiny library here rather than being
   // embedded directly wherever it's needed.
-  generated_code_support_hdr: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
+  generated_code_support_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
     hdrs: ['generated_code_support.h'],
-    stage: ['upb'],
+    stage: 'upb',
     // "generated_code_support.h" itself further includes upb's own
-    // base/message/mini_table/wire/mini_descriptor headers.
-    deps: ['upb_wire_lib', 'upb_mini_descriptor_lib'],
+    // base/message/mini_table/wire/mini_descriptor headers (headers only;
+    // "generated_code_support_hdr" adds the code they need).
+    deps: ['upb_wire_lib_hdrs', 'upb_mini_descriptor_lib_hdrs'],
   },
 
-  upb_mini_descriptor_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_mini_descriptor_lib'],
-    stage: ['upb'],
+  // "generated_code_support_hdrs" plus the code generated code needs.
+  generated_code_support_hdr: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    deps: [
+      'generated_code_support_hdrs',
+      'upb_wire_lib',
+      'upb_mini_descriptor_lib',
+    ],
+  },
+
+  upb_mini_descriptor_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'mini_descriptor/build_enum.h',
       'mini_descriptor/decode.h',
@@ -204,6 +269,18 @@
       'wire/reader.h',
       'wire/types.h',
     ],
+    deps: [
+      'upb_mini_table_lib_hdrs',
+      'upb_wire_lib_hdrs',
+      '@absl//:strings',
+    ],
+  },
+
+  upb_mini_descriptor_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_mini_descriptor_lib',
+    stage: 'upb',
     srcs: [
       'mini_descriptor/build_enum.c',
       'mini_descriptor/decode.c',
@@ -212,25 +289,24 @@
       'mini_descriptor/link.c',
       'wire/decode_fast/select.c',
     ],
-    // "wire/eps_copy_input_stream.c" and "wire/reader.c" are also
-    // independently compiled by "upb_wire_lib" (upstream's own
-    // build_autogenerated.yaml lists them under both libraries' own
-    // "srcs", harmless when only one ends up in a given link). Since
-    // both libraries are folded as components into "upb_reflection_lib",
-    // compiling them here too would produce a duplicate, colliding
-    // object path; depend on "upb_wire_lib" for them instead.
+    // "wire/eps_copy_input_stream.c" and "wire/reader.c" are compiled by
+    // "upb_wire_lib" only, as in upstream's Bazel build (single targets
+    // "//upb/wire:eps_copy_input_stream" and "//upb/wire:reader", which
+    // "//upb/mini_descriptor" depends on). Upstream's generated CMake build
+    // compiles them into both libraries, an artifact of collapsing the
+    // Bazel graph; that would put the same objects into two libraries.
     deps: [
+      'upb_mini_descriptor_lib_hdrs',
       'upb_mini_table_lib',
       'upb_wire_lib',
-      @'absl//:strings',
+      '@absl//:strings',
     ],
   },
 
-  upb_reflection_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_reflection_lib'],
-    stage: ['upb'],
+  upb_reflection_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'message/copy.h',
       'message/merge.h',
@@ -270,6 +346,19 @@
       'reflection/oneof_def.h',
       'reflection/service_def.h',
     ],
+    deps: [
+      'upb_mini_descriptor_lib_hdrs',
+      'upb_wire_lib_hdrs',
+      'generated_code_support_hdrs',
+      '//src/core/ext/upb-gen/google/protobuf:wkt_hdrs',
+    ],
+  },
+
+  upb_reflection_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_reflection_lib',
+    stage: 'upb',
     srcs: [
       'message/copy.c',
       'message/merge.c',
@@ -291,18 +380,19 @@
       'reflection/oneof_def.c',
       'reflection/service_def.c',
     ],
-    components: ['upb_mini_descriptor_lib', 'upb_wire_lib'],
     deps: [
+      'upb_reflection_lib_hdrs',
+      'upb_mini_descriptor_lib',
+      'upb_wire_lib',
       'generated_code_support_hdr',
-      @'//src/core/ext/upb-gen/google/protobuf:wkt_bootstrap',
+      '//src/core/ext/upb-gen/google/protobuf:upb_descriptor_lib',
     ],
   },
 
-  upb_lex_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_lex_lib'],
-    stage: ['upb'],
+  upb_lex_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'lex/atoi.h',
       'lex/round_trip.h',
@@ -314,50 +404,84 @@
       'port/undef.inc',
       'port/vsnprintf_compat.h',
     ],
+  },
+
+  upb_lex_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_lex_lib',
+    stage: 'upb',
     srcs: [
       'lex/atoi.c',
       'lex/round_trip.c',
       'lex/strtod.c',
       'lex/unicode.c',
     ],
+    deps: ['upb_lex_lib_hdrs'],
   },
 
-  upb_json_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_json_lib'],
-    stage: ['upb'],
+  upb_json_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'json/decode.h',
       'json/encode.h',
     ],
+    deps: [
+      'upb_lex_lib_hdrs',
+      'upb_reflection_lib_hdrs',
+    ],
+  },
+
+  upb_json_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_json_lib',
+    stage: 'upb',
     srcs: [
       'json/decode.c',
       'json/encode.c',
     ],
     deps: [
+      'upb_json_lib_hdrs',
       'upb_lex_lib',
       'upb_reflection_lib',
     ],
   },
 
-  upb_textformat_lib: {
-    type: @'rules//CC:library',
-    'pure C': ['yes'],
-    name: ['upb_textformat_lib'],
-    stage: ['upb'],
+  upb_textformat_lib_hdrs: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    stage: 'upb',
     hdrs: [
       'text/encode.h',
       'text/internal/encode.h',
       'text/options.h',
     ],
+    deps: [
+      'upb_lex_lib_hdrs',
+      'upb_reflection_lib_hdrs',
+      // as in upstream's Bazel build (utf8_range from protobuf)
+      '@protobuf//:utf8_range',
+    ],
+  },
+
+  upb_textformat_lib: {
+    type: '@rules//cc:library',
+    pure_C: true,
+    name: 'upb_textformat_lib',
+    stage: 'upb',
     srcs: [
       'text/encode.c',
       'text/internal/encode.c',
     ],
     deps: [
+      'upb_textformat_lib_hdrs',
       'upb_lex_lib',
       'upb_reflection_lib',
+      // as in upstream's Bazel build (utf8_range from protobuf)
+      '@protobuf//:utf8_range',
     ],
   },
 }

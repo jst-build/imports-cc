@@ -11,20 +11,20 @@ see [Repository Remapping](#repository-remapping) below.
 
 To obtain a local installation, run:
 ```sh
-jst install -o .local                   # only grpc
-jst --main protobuf install -o .local   # also protoc
+jst install -o .local               # only grpc plugins
+jst install -o .local @protobuf//:  # also proto compiler
 ```
 
 For a local installation with all dependencies bundled, run:
 ```sh
-jst -C bundled.json install -o .local                   # only grpc
-jst -C bundled.json --main protobuf install -o .local   # also protoc
+jst install -C bundled.json -o .local               # only grpc plugins
+jst install -C bundled.json -o .local @protobuf//:  # also proto compiler
 ```
 
 ## How to import this Repository
 
 To import `grpc` to your repository, add the following code to the
-*imports section* of your `repos.in.json` and run `jst-lock` to generate the
+*imports section* of your `repos.in.json` and run `jst lock` to generate the
 final repository lock-file
 
 ```jsonc
@@ -43,7 +43,7 @@ final repository lock-file
 
 The provided targets are either producing an installation directory
 (`{bin,lib,include}`) or a build dependency target, to be consumed via the
-`deps` field of `//CC:binary` and `//CC:library` rules.
+`deps` field of `//cc:binary` and `//cc:library` rules.
 
 Available targets are:
 
@@ -51,7 +51,11 @@ Available targets are:
   installation-style tree.
 - `grpc`: The gRPC core library (secure build, C API).
 - `gpr`: gRPC's portability layer (platform/OS abstraction utilities).
-- `grpc++`: The gRPC C++ API, built on top of the gRPC core library.
+- `grpcxx`: The gRPC C++ API (`libgrpc++`), built on top of the gRPC core
+  library.
+- `grpc_unsecure`: The gRPC core library without TLS/security support (C API).
+- `grpcxx_unsecure`: The gRPC C++ API without TLS/security support
+  (`libgrpc++_unsecure`), built on top of `grpc_unsecure`.
 - One target per language-specific `protoc` plugin (C++, C#, Node.js, Obj-C,
   PHP, Ruby) for generating gRPC service stubs from `.proto` files.
   (e.g. `grpc_cpp_plugin`, `grpc_csharp_plugin`, `grpc_node_plugin`,
@@ -66,7 +70,7 @@ Available targets are:
 | `HOST_ARCH` | The architecture on which the build actions are carried out. |
 | `TARGET_ARCH` | The architecture for which to build the binary. |
 | `TOOLCHAIN_CONFIG` | The toolchain configuration. Use field `FAMILY` to specify the compiler family. |
-| `DEBUG` | Map enabling and configuring the debug version. Specify a map that is logically true (e.g., non-null, non-empty map) to enable debug mode. |
+| `DEBUG` | Either `true` to build the debug version, or a map enabling and configuring the debug version. |
 | `CC` | The C compiler to use. |
 | `CFLAGS` | The C compiler flags to use. |
 | `ADD_CFLAGS` | Additional C compiler flags. |
@@ -75,45 +79,53 @@ Available targets are:
 | `ADD_CXXFLAGS` | Additional C++ compiler flags. |
 | `ADD_LDFLAGS` | Additional linker flags. |
 | `BUILD_POSITION_INDEPENDENT` | Build as position independent code. |
-| `GRPC_BUILD_SHARED` | Boolean. Build shared (`*.so`) grpc libraries instead of static (`*.a`) ones. Default `false`. |
-| `PROTOBUF_BUILD_SHARED` | Boolean. Build shared (`*.so`) protobuf libraries instead of static (`*.a`) ones. Default `false`. |
 | `AR` | The archiver to use. |
 | `ENV` | Map from strings to strings. The build environment to be used for build actions. Typically used to include an unusual value of `PATH`. |
 | `LOCALBASE` | Use this localbase for building against system libs (e.g., `"/usr"`). |
 | `PKG_CONFIG_ARGS` | Additional `pkg-config` arguments (e.g. `"--define-prefix"` or `"--static"`) |
+| `BUILD_SHARED` | Boolean. Build all libraries as shared libraries. Default `false`. |
 
 > This list is generated — run `jst describe` for the always-current,
 > authoritative version.
 
+> **Example:** Build all libraries as shared libraries:
+> ```sh
+> jst install -o .local -DBUILD_SHARED
+> ```
+
 ## Repository Remapping
 
-This repository can be imported with its dependencies remapped:
+This repository can be imported with its toolchain and Protobuf remapped and
+its system dependencies rebound:
 
-- `toolchain`: The base toolchain used to build gRPC and Protobuf. (default: [system
-  toolchain](https://github.com/jst-build/toolchains-cc/blob/system/README.md))
-- `protobuf`: The bundled Protobuf dependency, providing `protoc`,
+- `toolchain` (remap): The base toolchain used to build gRPC and Protobuf.
+  (default: [system toolchain](https://github.com/jst-build/toolchains-cc/blob/system/README.md))
+- `protobuf` (remap): The bundled Protobuf dependency, providing `protoc`,
   `libprotobuf`, and `libprotoc`.
-- `ssl`: The SSL dependency.
-- `absl`: The Abseil dependency.
-- `zlib`: The zlib dependency.
-- `re2`: The RE2 dependency.
-- `cares`: The c-ares dependency.
+- `ssl`, `absl`, `zlib`, `re2`, `cares` (rebind): The SSL, Abseil, zlib, RE2,
+  and c-ares dependencies. (default: system libraries, via pkg-config)
+
+The system dependencies are bindings of the `grpc` repository itself, all
+bound to the local `system_deps` repository by default (which also serves the
+`absl` and `zlib` bindings of the imported `protobuf`). Use `"rebind"` to
+point them at other, already imported repositories. When rebinding `absl` or
+`zlib`, also remap `protobuf` to your own import of it with the same rebinds
+(as [bundled.in.json](./bundled.in.json) does), so both use the same
+libraries.
 
 > [!IMPORTANT]
-> Note that if you remap the dependencies with libraries built from source, it
+> Note that if you rebind the dependencies to libraries built from source, it
 > is recommended to build them with the same toolchain (see [bundled.in.json](./bundled.in.json)).
 
-**Example:** Import with a different toolchain and absl dependency:
+**Example:** Import with a different toolchain and SSL dependency:
 
 ```jsonc
 "imports": [
   { // ...
     "repos": [{
       "alias": "grpc",
-      "map": {
-        "toolchain": "my-custom-toolchain",
-        "absl": "my-absl-built-with-mycustom-toolchain"
-      }
+      "remap": {"toolchain": "my-custom-toolchain"},
+      "rebind": {"ssl": "my-ssl-built-with-mycustom-toolchain"}
     }]
   }
   // ...

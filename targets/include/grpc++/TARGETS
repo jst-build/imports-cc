@@ -1,6 +1,6 @@
 {
-  'grpc++_public_headers': {
-    type: @'rules//data:staged',
+  grpcxx_public_headers: {
+    type: '@rules//data:staged',
     srcs: [
       'alarm.h',
       'channel.h',
@@ -76,7 +76,7 @@
       'support/sync_stream.h',
       'support/time.h',
     ],
-    stage: ['grpc++'],
+    stage: 'grpc++',
   },
 
   // Needed only by grpc_plugin_support (protoc plugin support), not by
@@ -85,9 +85,9 @@
   // (e.g. "grpc_plugin_support") can pull it in via "deps" — which,
   // unlike referencing it through a "hdrs" field, does not get re-staged
   // under the consuming target's own "stage" prefix.
-  'grpc++_config_proto_headers': {
-    type: @'rules//CC:library',
+  grpcxx_config_proto_headers: {
+    type: '@rules//cc:library',
     hdrs: ['impl/codegen/config_protobuf.h'],
-    stage: ['grpc++'],
+    stage: 'grpc++',
   },
 }

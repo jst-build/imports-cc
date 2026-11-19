@@ -1,0 +1,676 @@
+// System libraries this project depends on, looked up via pkg-config: Abseil
+// (bound as "absl"), c-ares (bound as "cares"), RE2 (bound as "re2"), OpenSSL
+// (bound as "ssl") and zlib (bound as "zlib"). The imported protobuf has its
+// "absl" and "zlib" bound here as well (see repos.in.json), so this also
+// provides the Abseil targets only protobuf uses. Rebind these bindings to
+// build against bundled versions instead (see bundled.in.json).
+
+// Options supported by this project
+local options = [
+  ['ENV', |||
+    Map from strings to strings. The build environment to be used for
+    build actions. Typically used to include an unusual value of PATH.
+  |||],
+  ['LOCALBASE', |||
+    Use this localbase for building against system libs (e.g. "/usr").
+  |||],
+  ['PKG_CONFIG_ARGS', |||
+    Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
+
+{
+  absl_check: {
+    type: 'export',
+    target: 'absl_check_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  absl_log: {
+    type: 'export',
+    target: 'absl_log_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  algorithm_container: {
+    type: 'export',
+    target: 'algorithm_container_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  any_invocable: {
+    type: 'export',
+    target: 'any_invocable_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  base: {
+    type: 'export',
+    target: 'base_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  bind_front: {
+    type: 'export',
+    target: 'bind_front_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  bits: {
+    type: 'export',
+    target: 'bits_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  btree: {
+    type: 'export',
+    target: 'btree_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  charset: {
+    type: 'export',
+    target: 'charset_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  check: {
+    type: 'export',
+    target: 'check_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  cleanup: {
+    type: 'export',
+    target: 'cleanup_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  config: {
+    type: 'export',
+    target: 'config_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  cord: {
+    type: 'export',
+    target: 'cord_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  core_headers: {
+    type: 'export',
+    target: 'core_headers_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  die_if_null: {
+    type: 'export',
+    target: 'die_if_null_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  dynamic_annotations: {
+    type: 'export',
+    target: 'dynamic_annotations_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  fixed_array: {
+    type: 'export',
+    target: 'fixed_array_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  flags: {
+    type: 'export',
+    target: 'flags_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  flags_marshalling: {
+    type: 'export',
+    target: 'flags_marshalling_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  flat_hash_map: {
+    type: 'export',
+    target: 'flat_hash_map_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  flat_hash_set: {
+    type: 'export',
+    target: 'flat_hash_set_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  function_ref: {
+    type: 'export',
+    target: 'function_ref_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  hash: {
+    type: 'export',
+    target: 'hash_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  inlined_vector: {
+    type: 'export',
+    target: 'inlined_vector_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  int128: {
+    type: 'export',
+    target: 'int128_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  layout: {
+    type: 'export',
+    target: 'layout_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  log: {
+    type: 'export',
+    target: 'log_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  log_globals: {
+    type: 'export',
+    target: 'log_globals_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  log_initialize: {
+    type: 'export',
+    target: 'log_initialize_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  log_severity: {
+    type: 'export',
+    target: 'log_severity_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  memory: {
+    type: 'export',
+    target: 'memory_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  no_destructor: {
+    type: 'export',
+    target: 'no_destructor_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  node_hash_map: {
+    type: 'export',
+    target: 'node_hash_map_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  optional: {
+    type: 'export',
+    target: 'optional_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  overload: {
+    type: 'export',
+    target: 'overload_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  prefetch: {
+    type: 'export',
+    target: 'prefetch_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  random_bit_gen_ref: {
+    type: 'export',
+    target: 'random_bit_gen_ref_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  random_distributions: {
+    type: 'export',
+    target: 'random_distributions_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  random_random: {
+    type: 'export',
+    target: 'random_random_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  span: {
+    type: 'export',
+    target: 'span_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  status: {
+    type: 'export',
+    target: 'status_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  statusor: {
+    type: 'export',
+    target: 'statusor_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  str_format: {
+    type: 'export',
+    target: 'str_format_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  string_view: {
+    type: 'export',
+    target: 'string_view_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  strings: {
+    type: 'export',
+    target: 'strings_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  strings_internal: {
+    type: 'export',
+    target: 'strings_internal_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  synchronization: {
+    type: 'export',
+    target: 'synchronization_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  time: {
+    type: 'export',
+    target: 'time_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  type_traits: {
+    type: 'export',
+    target: 'type_traits_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  utility: {
+    type: 'export',
+    target: 'utility_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  ares: {
+    type: 'export',
+    target: 'ares_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  re2: {
+    type: 'export',
+    target: 're2_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  ssl: {
+    type: 'export',
+    target: 'ssl_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  zlib: {
+    type: 'export',
+    target: 'zlib_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  absl_check_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_absl_check',
+  },
+
+  absl_log_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_absl_log',
+  },
+
+  algorithm_container_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_algorithm_container',
+  },
+
+  any_invocable_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_any_invocable',
+  },
+
+  base_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_base',
+  },
+
+  bind_front_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_bind_front',
+  },
+
+  bits_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_bits',
+  },
+
+  btree_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_btree',
+  },
+
+  charset_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_charset',
+  },
+
+  check_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_check',
+  },
+
+  cleanup_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_cleanup',
+  },
+
+  config_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_config',
+  },
+
+  cord_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_cord',
+  },
+
+  core_headers_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_core_headers',
+  },
+
+  die_if_null_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_die_if_null',
+  },
+
+  dynamic_annotations_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_dynamic_annotations',
+  },
+
+  fixed_array_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_fixed_array',
+  },
+
+  flags_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_flags',
+  },
+
+  flags_marshalling_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_flags_marshalling',
+  },
+
+  flat_hash_map_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_flat_hash_map',
+  },
+
+  flat_hash_set_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_flat_hash_set',
+  },
+
+  function_ref_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_function_ref',
+  },
+
+  hash_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_hash',
+  },
+
+  inlined_vector_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_inlined_vector',
+  },
+
+  int128_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_int128',
+  },
+
+  layout_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_layout',
+  },
+
+  log_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_log',
+  },
+
+  log_globals_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_log_globals',
+  },
+
+  log_initialize_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_log_initialize',
+  },
+
+  log_severity_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_log_severity',
+  },
+
+  memory_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_memory',
+  },
+
+  no_destructor_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_no_destructor',
+  },
+
+  node_hash_map_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_node_hash_map',
+  },
+
+  optional_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_optional',
+  },
+
+  overload_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_overload',
+  },
+
+  prefetch_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_prefetch',
+  },
+
+  random_bit_gen_ref_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_random_bit_gen_ref',
+  },
+
+  random_distributions_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_random_distributions',
+  },
+
+  random_random_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_random_random',
+  },
+
+  span_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_span',
+  },
+
+  status_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_status',
+  },
+
+  statusor_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_statusor',
+  },
+
+  str_format_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_str_format',
+  },
+
+  string_view_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_string_view',
+  },
+
+  strings_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_strings',
+  },
+
+  strings_internal_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_strings_internal',
+  },
+
+  synchronization_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_synchronization',
+  },
+
+  time_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_time',
+  },
+
+  type_traits_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_type_traits',
+  },
+
+  utility_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_utility',
+  },
+
+  ares_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'libcares',
+  },
+
+  re2_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 're2',
+  },
+
+  ssl_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'libssl',
+  },
+
+  zlib_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'zlib',
+  },
+}
