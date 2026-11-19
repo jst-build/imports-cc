@@ -10,95 +10,94 @@
 local os = jst.env('OS', default='linux');
 local arch = jst.env('ARCH', default='unknown');
 local target_arch = jst.env('TARGET_ARCH', default=arch);
-local toolchain_config = jst.env('TOOLCHAIN_CONFIG', default={});
-local compiler_family = jst.get('FAMILY', toolchain_config);
+local config = jst.env('TOOLCHAIN_CONFIG', default={});
+local family = jst.get('FAMILY', config);
 
-// Soversion mirrors upstream's own CMake/AbseilHelpers.cmake
-// ABSL_SOVERSION for this release ("2605.0.0", i.e. YYMM.0.0 derived
-// from the 20260526.0 tag).
-local is_shared = if $'ABSL_BUILD_SHARED' then ['yes'];
-local soversion = ['2605', '0', '0'];
+// Upstream's SOVERSION for every compiled library (it sets no separate
+// VERSION), and the project version its pkg-config files report.
+local version = '2605.0.0';
+local pkg_version = '20260526';
 
 // Options supported by this project. Every export target advertises these via
 // its flexible_config/config_doc so `jst describe <target>` documents them.
-local options_doc = {
-  OS: [|||
+local options = [
+  ['OS', |||
     Operating system to build for. This project reads it directly to select
     platform-specific link flags (e.g. "-lrt" on "linux", "-ladvapi32" for
-    mingw) and, in the random seed generator, whether to link the system
+    mingw) and, in the random seed generator, whether to link
     bcrypt on "windows". Typical values are "linux", "darwin", "windows";
     defaults to "linux" when unset.
   |||],
-  ARCH: [|||
+  ['ARCH', |||
     The underlying architecture. Passed through to the toolchain and used as
     the default for "TARGET_ARCH". Typical values are "x86_64", "arm64", but
     the actual set of supported values depends on the toolchain in use.
     Defaults to "unknown" when unset.
   |||],
-  HOST_ARCH: [|||
+  ['HOST_ARCH', |||
     Architecture of the machine running the build; consumed by the toolchain.
     Typical values are "x86_64", "arm64", but the actual set of supported
     values depends on the toolchain in use.
   |||],
-  TARGET_ARCH: [|||
+  ['TARGET_ARCH', |||
     The architecture to build for. This project reads it directly to select
     CPU-specific compile flags (e.g. "-maes"/"-msse4.1" on "x86_64",
     "-march=armv8-a+crypto" on "arm64", "-mfpu=neon" on "arm") and to decide
     whether to link "-latomic". Defaults to "ARCH" (which itself defaults to
     "unknown", a value that enables the "-latomic" fallback).
   |||],
-  TOOLCHAIN_CONFIG: [|||
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration. This project reads its "FAMILY" field to
     select compiler-specific warning flags and code paths; recognized values
     include "gnu", "clang", "msvc", "clang-cl", and "mingw", with any other
     value falling back to a generic GCC-style flag set. The full set of
     supported values ultimately depends on the toolchain in use.
   |||],
-  ENV: [|||
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
+  |||],
+  ['CC', 'The C compiler to use.'],
+  ['CFLAGS', 'The C compiler flags to use.'],
+  ['ADD_CFLAGS', 'Additional C compiler flags.'],
+  ['CXX', 'The C++ compiler to use.'],
+  ['CXXFLAGS', 'The C++ compiler flags to use.'],
+  ['ADD_CXXFLAGS', 'Additional C++ compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['DWP', 'The dwp tool to use for split-DWARF debug packaging.'],
+  ['PATCH', 'The patch tool used to apply the bundled options.h patch.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for build
     actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
   |||],
-  CC: ['The C compiler to use.'],
-  CXX: ['The C++ compiler to use.'],
-  AR: ['The archiver to use.'],
-  DWP: ['The dwp tool to use for split-DWARF debug packaging.'],
-  PATCH: ['The patch tool used to apply the bundled options.h patch.'],
-  CFLAGS: ['The C compiler flags to use.'],
-  CXXFLAGS: ['The C++ compiler flags to use.'],
-  ADD_CFLAGS: ['Additional C compiler flags.'],
-  ADD_CXXFLAGS: ['Additional C++ compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ["Build as position independent code."],
-  USE_SYSTEM_LIBS: [|||
-    If set, prefer system libraries. This project reads it in the random seed
-    generator to link the system "bcrypt" (Windows only) instead of a bundled
-    dependency. Has no effect on other platforms.
-  |||],
-  ABSL_BUILD_SHARED: [|||
-    Boolean. Build shared ("*.so") libraries instead of static ("*.a") ones.
-    Default "false".
-  |||],
-};
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
 
 {
   // Default target: all publicly-consumable Abseil libraries and their headers,
   // staged into a LOCALBASE-shaped tree (lib/, include/, lib/pkgconfig/).
   ALL: {
     type: 'export',
-    doc: ['All publicly-consumable Abseil libraries and headers as a LOCALBASE-shaped tree.'],
+    doc: 'All publicly-consumable Abseil libraries and headers as a LOCALBASE-shaped tree.',
     target: 'INSTALL',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // Every publicly-exported target in this file, staged into a single
@@ -107,7 +106,7 @@ local options_doc = {
   // (absl/base/internal/iterator_traits_test_helper.h), not a real
   // library.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: [
       'algorithm',
       'algorithm_container',
@@ -234,991 +233,992 @@ local options_doc = {
   // ===== absl/algorithm =====
   algorithm: {
     type: 'export',
-    doc: ['Abseil algorithm: container-oriented versions of standard <algorithm> functions.'],
+    doc: 'Abseil algorithm: container-oriented versions of standard <algorithm> functions.',
     target: 'algorithm_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   algorithm_container: {
     type: 'export',
-    doc: ['Abseil algorithm/container: range overloads of standard algorithms.'],
+    doc: 'Abseil algorithm/container: range overloads of standard algorithms.',
     target: 'algorithm_container_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/base =====
   base: {
     type: 'export',
-    doc: ['Abseil base: low-level runtime support (call_once, cycleclock, spinlock, thread identity).'],
+    doc: 'Abseil base: low-level runtime support (call_once, cycleclock, spinlock, thread identity).',
     target: 'base_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   atomic_hook: {
     type: 'export',
-    doc: ['Abseil base: internal atomic hook utility.'],
+    doc: 'Abseil base: internal atomic hook utility.',
     target: 'atomic_hook_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   base_internal: {
     type: 'export',
-    doc: ['Abseil base: internal support utilities used across the library.'],
+    doc: 'Abseil base: internal support utilities used across the library.',
     target: 'base_internal_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   config: {
     type: 'export',
-    doc: ['Abseil base: configuration macros (config.h, options.h, policy_checks.h).'],
+    doc: 'Abseil base: configuration macros (config.h, options.h, policy_checks.h).',
     target: 'config_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   core_headers: {
     type: 'export',
-    doc: ['Abseil base: core header-only utilities (attributes, macros, optimization, thread annotations).'],
+    doc: 'Abseil base: core header-only utilities (attributes, macros, optimization, thread annotations).',
     target: 'core_headers_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   dynamic_annotations: {
     type: 'export',
-    doc: ['Abseil base: dynamic annotations for race detectors.'],
+    doc: 'Abseil base: dynamic annotations for race detectors.',
     target: 'dynamic_annotations_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_severity: {
     type: 'export',
-    doc: ['Abseil base: absl::LogSeverity enumeration and helpers.'],
+    doc: 'Abseil base: absl::LogSeverity enumeration and helpers.',
     target: 'log_severity_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   no_destructor: {
     type: 'export',
-    doc: ['Abseil base: absl::NoDestructor wrapper for never-destroyed objects.'],
+    doc: 'Abseil base: absl::NoDestructor wrapper for never-destroyed objects.',
     target: 'no_destructor_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   nullability: {
     type: 'export',
-    doc: ['Abseil base: nullability annotations for pointers.'],
+    doc: 'Abseil base: nullability annotations for pointers.',
     target: 'nullability_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   raw_logging_internal: {
     type: 'export',
-    doc: ['Abseil base: internal raw logging that avoids allocation.'],
+    doc: 'Abseil base: internal raw logging that avoids allocation.',
     target: 'raw_logging_internal_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   errno_saver: {
     type: 'export',
-    doc: ['Abseil base: internal ErrnoSaver utility.'],
+    doc: 'Abseil base: internal ErrnoSaver utility.',
     target: 'errno_saver_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   endian: {
     type: 'export',
-    doc: ['Abseil base: byte-order (endianness) conversion helpers.'],
+    doc: 'Abseil base: byte-order (endianness) conversion helpers.',
     target: 'endian_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   fast_type_id: {
     type: 'export',
-    doc: ['Abseil base: internal fast type identity utility.'],
+    doc: 'Abseil base: internal fast type identity utility.',
     target: 'fast_type_id_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   strerror: {
     type: 'export',
-    doc: ['Abseil base: internal thread-safe strerror wrapper.'],
+    doc: 'Abseil base: internal thread-safe strerror wrapper.',
     target: 'strerror_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   throw_delegate: {
     type: 'export',
-    doc: ['Abseil base: internal exception-throwing delegates.'],
+    doc: 'Abseil base: internal exception-throwing delegates.',
     target: 'throw_delegate_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   malloc_internal: {
     type: 'export',
-    doc: ['Abseil base: internal low-level allocator.'],
+    doc: 'Abseil base: internal low-level allocator.',
     target: 'malloc_internal_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   prefetch: {
     type: 'export',
-    doc: ['Abseil base: memory prefetch intrinsics.'],
+    doc: 'Abseil base: memory prefetch intrinsics.',
     target: 'prefetch_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   poison: {
     type: 'export',
-    doc: ['Abseil base: internal memory poisoning helper.'],
+    doc: 'Abseil base: internal memory poisoning helper.',
     target: 'poison_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   iterator_traits_internal: {
     type: 'export',
-    doc: ['Abseil base: internal iterator-traits helper.'],
+    doc: 'Abseil base: internal iterator-traits helper.',
     target: 'iterator_traits_internal_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   iterator_traits_test_helper_internal: {
     type: 'export',
-    doc: ['Abseil base: internal iterator-traits test helper.'],
+    doc: 'Abseil base: internal iterator-traits test helper.',
     target: 'iterator_traits_test_helper_internal_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   nullability_traits_internal: {
     type: 'export',
-    doc: ['Abseil base: internal nullability-traits helper.'],
+    doc: 'Abseil base: internal nullability-traits helper.',
     target: 'nullability_traits_internal_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/cleanup =====
   cleanup: {
     type: 'export',
-    doc: ['Abseil cleanup: absl::Cleanup scope-guard utility.'],
+    doc: 'Abseil cleanup: absl::Cleanup scope-guard utility.',
     target: 'cleanup_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/container =====
   inlined_vector: {
     type: 'export',
-    doc: ['Abseil container: absl::InlinedVector, a vector with small-size inline storage.'],
+    doc: 'Abseil container: absl::InlinedVector, a vector with small-size inline storage.',
     target: 'inlined_vector_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   compressed_tuple: {
     type: 'export',
-    doc: ['Abseil container: internal empty-base-optimized tuple.'],
+    doc: 'Abseil container: internal empty-base-optimized tuple.',
     target: 'compressed_tuple_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   fixed_array: {
     type: 'export',
-    doc: ['Abseil container: absl::FixedArray, a fixed-size array with inline storage.'],
+    doc: 'Abseil container: absl::FixedArray, a fixed-size array with inline storage.',
     target: 'fixed_array_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   container_memory: {
     type: 'export',
-    doc: ['Abseil container: internal memory utilities for containers.'],
+    doc: 'Abseil container: internal memory utilities for containers.',
     target: 'container_memory_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   layout: {
     type: 'export',
-    doc: ['Abseil container: internal heterogeneous layout helper.'],
+    doc: 'Abseil container: internal heterogeneous layout helper.',
     target: 'layout_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   flat_hash_map: {
     type: 'export',
-    doc: ['Abseil container: absl::flat_hash_map, an open-addressed hash map.'],
+    doc: 'Abseil container: absl::flat_hash_map, an open-addressed hash map.',
     target: 'flat_hash_map_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   hash_function_defaults: {
     type: 'export',
-    doc: ['Abseil container: internal default hash and equality functors.'],
+    doc: 'Abseil container: internal default hash and equality functors.',
     target: 'hash_function_defaults_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   node_hash_map: {
     type: 'export',
-    doc: ['Abseil container: absl::node_hash_map, a node-based hash map.'],
+    doc: 'Abseil container: absl::node_hash_map, a node-based hash map.',
     target: 'node_hash_map_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   hash_container_defaults: {
     type: 'export',
-    doc: ['Abseil container: default hash-container policy helpers.'],
+    doc: 'Abseil container: default hash-container policy helpers.',
     target: 'hash_container_defaults_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   raw_hash_map: {
     type: 'export',
-    doc: ['Abseil container: internal raw hash map underlying the flat/node maps.'],
+    doc: 'Abseil container: internal raw hash map underlying the flat/node maps.',
     target: 'raw_hash_map_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   raw_hash_set: {
     type: 'export',
-    doc: ['Abseil container: internal SwissTable raw hash set.'],
+    doc: 'Abseil container: internal SwissTable raw hash set.',
     target: 'raw_hash_set_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   raw_hash_set_resize_impl: {
     type: 'export',
-    doc: ['Abseil container: internal SwissTable resize implementation helper.'],
+    doc: 'Abseil container: internal SwissTable resize implementation helper.',
     target: 'raw_hash_set_resize_impl_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   flat_hash_set: {
     type: 'export',
-    doc: ['Abseil container: absl::flat_hash_set, an open-addressed hash set.'],
+    doc: 'Abseil container: absl::flat_hash_set, an open-addressed hash set.',
     target: 'flat_hash_set_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   btree: {
     type: 'export',
-    doc: ['Abseil container: absl::btree_map/btree_set B-tree ordered containers.'],
+    doc: 'Abseil container: absl::btree_map/btree_set B-tree ordered containers.',
     target: 'btree_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/crc =====
   crc_cord_state: {
     type: 'export',
-    doc: ['Abseil crc: internal CRC state used by Cord.'],
+    doc: 'Abseil crc: internal CRC state used by Cord.',
     target: 'crc_cord_state_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   crc32c: {
     type: 'export',
-    doc: ['Abseil crc: absl::crc32c CRC-32C computation.'],
+    doc: 'Abseil crc: absl::crc32c CRC-32C computation.',
     target: 'crc32c_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/debugging =====
   symbolize: {
     type: 'export',
-    doc: ['Abseil debugging: symbolization of program counters to names.'],
+    doc: 'Abseil debugging: symbolization of program counters to names.',
     target: 'symbolize_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   examine_stack: {
     type: 'export',
-    doc: ['Abseil debugging: internal stack examination helper.'],
+    doc: 'Abseil debugging: internal stack examination helper.',
     target: 'examine_stack_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   stacktrace: {
     type: 'export',
-    doc: ['Abseil debugging: capture of the current call stack.'],
+    doc: 'Abseil debugging: capture of the current call stack.',
     target: 'stacktrace_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   demangle_internal: {
     type: 'export',
-    doc: ['Abseil debugging: internal C++ symbol demangling.'],
+    doc: 'Abseil debugging: internal C++ symbol demangling.',
     target: 'demangle_internal_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   bounded_utf8_length_sequence: {
     type: 'export',
-    doc: ['Abseil debugging: internal bounded UTF-8 length sequence.'],
+    doc: 'Abseil debugging: internal bounded UTF-8 length sequence.',
     target: 'bounded_utf8_length_sequence_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   decode_rust_punycode: {
     type: 'export',
-    doc: ['Abseil debugging: internal Rust punycode decoder for demangling.'],
+    doc: 'Abseil debugging: internal Rust punycode decoder for demangling.',
     target: 'decode_rust_punycode_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   demangle_rust: {
     type: 'export',
-    doc: ['Abseil debugging: internal Rust symbol demangling.'],
+    doc: 'Abseil debugging: internal Rust symbol demangling.',
     target: 'demangle_rust_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   utf8_for_code_point: {
     type: 'export',
-    doc: ['Abseil debugging: internal UTF-8 encoding of a code point.'],
+    doc: 'Abseil debugging: internal UTF-8 encoding of a code point.',
     target: 'utf8_for_code_point_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   leak_check: {
     type: 'export',
-    doc: ['Abseil debugging: LeakSanitizer integration (absl::LeakCheckDisabler, etc.).'],
+    doc: 'Abseil debugging: LeakSanitizer integration (absl::LeakCheckDisabler, etc.).',
     target: 'leak_check_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   flags_marshalling: {
     type: 'export',
-    doc: ['Abseil flags: parsing and unparsing of flag values (AbslParseFlag/AbslUnparseFlag).'],
+    doc: 'Abseil flags: parsing and unparsing of flag values (AbslParseFlag/AbslUnparseFlag).',
     target: 'flags_marshalling_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   flags: {
     type: 'export',
-    doc: ['Abseil flags: absl::Flag definition and access (ABSL_FLAG).'],
+    doc: 'Abseil flags: absl::Flag definition and access (ABSL_FLAG).',
     target: 'flags_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/functional =====
   function_ref: {
     type: 'export',
-    doc: ['Abseil functional: absl::FunctionRef, a non-owning callable view.'],
+    doc: 'Abseil functional: absl::FunctionRef, a non-owning callable view.',
     target: 'function_ref_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   any_invocable: {
     type: 'export',
-    doc: ['Abseil functional: absl::AnyInvocable, a move-only type-erased callable.'],
+    doc: 'Abseil functional: absl::AnyInvocable, a move-only type-erased callable.',
     target: 'any_invocable_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   bind_front: {
     type: 'export',
-    doc: ['Abseil functional: absl::bind_front partial application helper.'],
+    doc: 'Abseil functional: absl::bind_front partial application helper.',
     target: 'bind_front_internal',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   bind_back: {
     type: 'export',
-    doc: ['Abseil functional: absl::bind_back partial application helper.'],
+    doc: 'Abseil functional: absl::bind_back partial application helper.',
     target: 'bind_back_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   overload: {
     type: 'export',
-    doc: ['Abseil functional: absl::Overload, a visitor-pattern overload-set helper.'],
+    doc: 'Abseil functional: absl::Overload, a visitor-pattern overload-set helper.',
     target: 'overload_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/hash =====
   hash: {
     type: 'export',
-    doc: ['Abseil hash: the absl::Hash framework and hashing of common types.'],
+    doc: 'Abseil hash: the absl::Hash framework and hashing of common types.',
     target: 'hash_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/log =====
   absl_check: {
     type: 'export',
-    doc: ['Abseil log: ABSL_CHECK family of runtime assertion macros.'],
+    doc: 'Abseil log: ABSL_CHECK family of runtime assertion macros.',
     target: 'absl_check_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   absl_log: {
     type: 'export',
-    doc: ['Abseil log: ABSL_LOG family of logging macros.'],
+    doc: 'Abseil log: ABSL_LOG family of logging macros.',
     target: 'absl_log_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   check: {
     type: 'export',
-    doc: ['Abseil log: CHECK family of runtime assertion macros.'],
+    doc: 'Abseil log: CHECK family of runtime assertion macros.',
     target: 'check_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   die_if_null: {
     type: 'export',
-    doc: ['Abseil log: absl::DieIfNull null-check helper.'],
+    doc: 'Abseil log: absl::DieIfNull null-check helper.',
     target: 'die_if_null_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_globals: {
     type: 'export',
-    doc: ['Abseil log: global logging configuration (verbosity, min log level).'],
+    doc: 'Abseil log: global logging configuration (verbosity, min log level).',
     target: 'log_globals_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_initialize: {
     type: 'export',
-    doc: ['Abseil log: absl::InitializeLog logging initialization.'],
+    doc: 'Abseil log: absl::InitializeLog logging initialization.',
     target: 'log_initialize_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log: {
     type: 'export',
-    doc: ['Abseil log: the LOG family of logging macros.'],
+    doc: 'Abseil log: the LOG family of logging macros.',
     target: 'log_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_entry: {
     type: 'export',
-    doc: ['Abseil log: absl::LogEntry describing a single log statement.'],
+    doc: 'Abseil log: absl::LogEntry describing a single log statement.',
     target: 'log_entry_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_sink: {
     type: 'export',
-    doc: ['Abseil log: absl::LogSink interface for custom log destinations.'],
+    doc: 'Abseil log: absl::LogSink interface for custom log destinations.',
     target: 'log_sink_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_sink_registry: {
     type: 'export',
-    doc: ['Abseil log: registration of absl::LogSink instances.'],
+    doc: 'Abseil log: registration of absl::LogSink instances.',
     target: 'log_sink_registry_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   absl_vlog_is_on: {
     type: 'export',
-    doc: ['Abseil log: ABSL_VLOG_IS_ON verbose-logging predicate.'],
+    doc: 'Abseil log: ABSL_VLOG_IS_ON verbose-logging predicate.',
     target: 'absl_vlog_is_on_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/log/internal =====
   log_internal_check_impl: {
     type: 'export',
-    doc: ['Abseil log/internal: implementation of the CHECK macros.'],
+    doc: 'Abseil log/internal: implementation of the CHECK macros.',
     target: 'log_internal_check_impl_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_check_op: {
     type: 'export',
-    doc: ['Abseil log/internal: comparison-operator support for CHECK_EQ etc.'],
+    doc: 'Abseil log/internal: comparison-operator support for CHECK_EQ etc.',
     target: 'log_internal_check_op_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_conditions: {
     type: 'export',
-    doc: ['Abseil log/internal: logging condition helpers (LOG_IF, LOG_EVERY_N).'],
+    doc: 'Abseil log/internal: logging condition helpers (LOG_IF, LOG_EVERY_N).',
     target: 'log_internal_conditions_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_config: {
     type: 'export',
-    doc: ['Abseil log/internal: internal logging configuration constants.'],
+    doc: 'Abseil log/internal: internal logging configuration constants.',
     target: 'log_internal_config_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_globals: {
     type: 'export',
-    doc: ['Abseil log/internal: internal logging global state.'],
+    doc: 'Abseil log/internal: internal logging global state.',
     target: 'log_internal_globals_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_log_impl: {
     type: 'export',
-    doc: ['Abseil log/internal: implementation of the LOG macros.'],
+    doc: 'Abseil log/internal: implementation of the LOG macros.',
     target: 'log_internal_log_impl_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_message: {
     type: 'export',
-    doc: ['Abseil log/internal: LogMessage, the core log-record builder.'],
+    doc: 'Abseil log/internal: LogMessage, the core log-record builder.',
     target: 'log_internal_message_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_nullguard: {
     type: 'export',
-    doc: ['Abseil log/internal: null-argument guarding for logging.'],
+    doc: 'Abseil log/internal: null-argument guarding for logging.',
     target: 'log_internal_nullguard_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_nullstream: {
     type: 'export',
-    doc: ['Abseil log/internal: no-op stream used for disabled logging.'],
+    doc: 'Abseil log/internal: no-op stream used for disabled logging.',
     target: 'log_internal_nullstream_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_strip: {
     type: 'export',
-    doc: ['Abseil log/internal: log-statement stripping support.'],
+    doc: 'Abseil log/internal: log-statement stripping support.',
     target: 'log_internal_strip_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_voidify: {
     type: 'export',
-    doc: ['Abseil log/internal: voidify helper for the logging macros.'],
+    doc: 'Abseil log/internal: voidify helper for the logging macros.',
     target: 'log_internal_voidify_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_structured_proto: {
     type: 'export',
-    doc: ['Abseil log/internal: structured-logging protobuf-like value encoding.'],
+    doc: 'Abseil log/internal: structured-logging protobuf-like value encoding.',
     target: 'structured_proto',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   log_internal_fnmatch: {
     type: 'export',
-    doc: ['Abseil log/internal: fnmatch-style glob matching for VLOG module patterns.'],
+    doc: 'Abseil log/internal: fnmatch-style glob matching for VLOG module patterns.',
     target: 'log_internal_fnmatch_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   vlog_config_internal: {
     type: 'export',
-    doc: ['Abseil log/internal: per-module verbose logging configuration.'],
+    doc: 'Abseil log/internal: per-module verbose logging configuration.',
     target: 'vlog_config_internal_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/memory =====
   memory: {
     type: 'export',
-    doc: ['Abseil memory: memory management helpers (absl::WrapUnique, absl::make_unique).'],
+    doc: 'Abseil memory: memory management helpers (absl::WrapUnique, absl::make_unique).',
     target: 'memory_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/meta =====
   type_traits: {
     type: 'export',
-    doc: ['Abseil meta: extended C++ type traits.'],
+    doc: 'Abseil meta: extended C++ type traits.',
     target: 'type_traits_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   meta: {
     type: 'export',
-    doc: ['Abseil meta: umbrella component target for absl/meta.'],
+    doc: 'Abseil meta: umbrella component target for absl/meta.',
     target: 'meta_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/numeric =====
   int128: {
     type: 'export',
-    doc: ['Abseil numeric: absl::int128 and absl::uint128 128-bit integers.'],
+    doc: 'Abseil numeric: absl::int128 and absl::uint128 128-bit integers.',
     target: 'int128_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   bits: {
     type: 'export',
-    doc: ['Abseil numeric: bit-manipulation utilities (absl::popcount, rotate, etc.).'],
+    doc: 'Abseil numeric: bit-manipulation utilities (absl::popcount, rotate, etc.).',
     target: 'bits_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   numeric_representation: {
     type: 'export',
-    doc: ['Abseil numeric: internal numeric representation helpers.'],
+    doc: 'Abseil numeric: internal numeric representation helpers.',
     target: 'numeric_representation_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/profiling =====
   exponential_biased: {
     type: 'export',
-    doc: ['Abseil profiling: internal exponentially-biased sampling helper.'],
+    doc: 'Abseil profiling: internal exponentially-biased sampling helper.',
     target: 'exponential_biased_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   sample_recorder: {
     type: 'export',
-    doc: ['Abseil profiling: internal lock-free sample recorder.'],
+    doc: 'Abseil profiling: internal lock-free sample recorder.',
     target: 'sample_recorder_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/random =====
   random_random: {
     type: 'export',
-    doc: ['Abseil random: the absl::BitGen random number generation library.'],
+    doc: 'Abseil random: the absl::BitGen random number generation library.',
     target: 'random_random_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   random_distributions: {
     type: 'export',
-    doc: ['Abseil random: random distributions (uniform, Bernoulli, Gaussian, etc.).'],
+    doc: 'Abseil random: random distributions (uniform, Bernoulli, Gaussian, etc.).',
     target: 'random_distributions_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   random_bit_gen_ref: {
     type: 'export',
-    doc: ['Abseil random: absl::BitGenRef, a type-erased reference to a URBG.'],
+    doc: 'Abseil random: absl::BitGenRef, a type-erased reference to a URBG.',
     target: 'random_bit_gen_ref_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   internal_entropy_pool: {
     type: 'export',
-    doc: ['Abseil random: internal pooled entropy source (replaces the old pool_urbg).'],
+    doc: 'Abseil random: internal pooled entropy source (replaces the old pool_urbg).',
     target: 'internal_entropy_pool_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   random_internal_fast_uniform_bits: {
     type: 'export',
-    doc: ['Abseil random: internal fast uniform bit extraction.'],
+    doc: 'Abseil random: internal fast uniform bit extraction.',
     target: 'random_internal_fast_uniform_bits_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   random_internal_traits: {
     type: 'export',
-    doc: ['Abseil random: internal trait helpers.'],
+    doc: 'Abseil random: internal trait helpers.',
     target: 'random_internal_traits_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   random_internal_salted_seed_seq: {
     type: 'export',
-    doc: ['Abseil random: internal salted seed sequence.'],
+    doc: 'Abseil random: internal salted seed sequence.',
     target: 'random_internal_salted_seed_seq_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   random_internal_seed_material: {
     type: 'export',
-    doc: ['Abseil random: internal seed material acquisition (uses OS entropy).'],
+    doc: 'Abseil random: internal seed material acquisition (uses OS entropy).',
     target: 'random_internal_seed_material_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/status =====
   status: {
     type: 'export',
-    doc: ['Abseil status: absl::Status error-carrying type.'],
+    doc: 'Abseil status: absl::Status error-carrying type.',
     target: 'status_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   statusor: {
     type: 'export',
-    doc: ['Abseil status: absl::StatusOr<T> value-or-error type.'],
+    doc: 'Abseil status: absl::StatusOr<T> value-or-error type.',
     target: 'statusor_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   status_builder: {
     type: 'export',
-    doc: ['Abseil status: absl::StatusBuilder for constructing an annotated absl::Status.'],
+    doc: 'Abseil status: absl::StatusBuilder for constructing an annotated absl::Status.',
     target: 'status_builder_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   status_macros: {
     type: 'export',
-    doc: ['Abseil status: RETURN_IF_ERROR/ASSIGN_OR_RETURN-style status-propagation macros.'],
+    doc: 'Abseil status: RETURN_IF_ERROR/ASSIGN_OR_RETURN-style status-propagation macros.',
     target: 'status_macros_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/strings =====
   string_view: {
     type: 'export',
-    doc: ['Abseil strings: absl::string_view, a non-owning string reference.'],
+    doc: 'Abseil strings: absl::string_view, a non-owning string reference.',
     target: 'string_view_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   strings: {
     type: 'export',
-    doc: ['Abseil strings: string utilities (StrCat, StrSplit, StrJoin, numbers, ascii, etc.).'],
+    doc: 'Abseil strings: string utilities (StrCat, StrSplit, StrJoin, numbers, ascii, etc.).',
     target: 'strings_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   strings_internal: {
     type: 'export',
-    doc: ['Abseil strings: internal string helpers (escaping, ostringstream, utf8).'],
+    doc: 'Abseil strings: internal string helpers (escaping, ostringstream, utf8).',
     target: 'strings_internal_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   cord: {
     type: 'export',
-    doc: ['Abseil strings: absl::Cord, a reference-counted rope-like string.'],
+    doc: 'Abseil strings: absl::Cord, a reference-counted rope-like string.',
     target: 'cord_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   str_format: {
     type: 'export',
-    doc: ['Abseil strings: type-safe printf-style formatting (absl::StrFormat).'],
+    doc: 'Abseil strings: type-safe printf-style formatting (absl::StrFormat).',
     target: 'str_format_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   has_ostream_operator: {
     type: 'export',
-    doc: ['Abseil strings: trait detecting an operator<< overload.'],
+    doc: 'Abseil strings: trait detecting an operator<< overload.',
     target: 'has_ostream_operator_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   charset: {
     type: 'export',
-    doc: ['Abseil strings: absl::CharSet, a set of ASCII characters.'],
+    doc: 'Abseil strings: absl::CharSet, a set of ASCII characters.',
     target: 'charset_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/synchronization =====
   synchronization: {
     type: 'export',
-    doc: ['Abseil synchronization: absl::Mutex, Notification, and related primitives.'],
+    doc: 'Abseil synchronization: absl::Mutex, Notification, and related primitives.',
     target: 'synchronization_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/time =====
   time: {
     type: 'export',
-    doc: ['Abseil time: absl::Time and absl::Duration with time-zone support.'],
+    doc: 'Abseil time: absl::Time and absl::Duration with time-zone support.',
     target: 'time_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/types =====
   any: {
     type: 'export',
-    doc: ['Abseil types: absl::any, a type-safe container for single values of any type.'],
+    doc: 'Abseil types: absl::any, a type-safe container for single values of any type.',
     target: 'any_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   any_span: {
     type: 'export',
-    doc: ['Abseil types: absl::AnySpan, a type-erased span over a contiguous sequence.'],
+    doc: 'Abseil types: absl::AnySpan, a type-erased span over a contiguous sequence.',
     target: 'any_span_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   source_location: {
     type: 'export',
-    doc: ['Abseil types: absl::SourceLocation, capturing call-site file/line/function info.'],
+    doc: 'Abseil types: absl::SourceLocation, capturing call-site file/line/function info.',
     target: 'source_location_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   internal_optional_ref: {
     type: 'export',
-    doc: ['Abseil types: internal reference-wrapping helper for absl::optional.'],
+    doc: 'Abseil types: internal reference-wrapping helper for absl::optional.',
     target: 'internal_optional_ref_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   optional: {
     type: 'export',
-    doc: ['Abseil types: absl::optional, a nullable value wrapper.'],
+    doc: 'Abseil types: absl::optional, a nullable value wrapper.',
     target: 'optional_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   variant: {
     type: 'export',
-    doc: ['Abseil types: absl::variant, a type-safe tagged union.'],
+    doc: 'Abseil types: absl::variant, a type-safe tagged union.',
     target: 'variant_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   span: {
     type: 'export',
-    doc: ['Abseil types: absl::Span, a non-owning view over a contiguous sequence.'],
+    doc: 'Abseil types: absl::Span, a non-owning view over a contiguous sequence.',
     target: 'span_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   compare: {
     type: 'export',
-    doc: ['Abseil types: three-way comparison result helpers.'],
+    doc: 'Abseil types: three-way comparison result helpers.',
     target: 'compare_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/utility =====
   utility: {
     type: 'export',
-    doc: ['Abseil utility: absl::apply, absl::exchange, and related helpers.'],
+    doc: 'Abseil utility: absl::apply, absl::exchange, and related helpers.',
     target: 'utility_unexported',
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // ===== absl/algorithm =====
   algorithm_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_algorithm'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_algorithm',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/algorithm/algorithm.h',
     ],
@@ -1229,11 +1229,12 @@ local options_doc = {
   },
 
   algorithm_container_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_algorithm_container'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_algorithm_container',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/algorithm/container.h'],
     deps: [
       'algorithm',
@@ -1247,11 +1248,18 @@ local options_doc = {
 
   // ===== absl/base =====
   base_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['OS', 'TOOLCHAIN_CONFIG', 'ARCH', 'TARGET_ARCH', 'ABSL_BUILD_SHARED'],
-    name: ['absl_base'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: [
+      'OS',
+      'TOOLCHAIN_CONFIG',
+      'ARCH',
+      'TARGET_ARCH',
+      'BUILD_SHARED',
+    ],
+    name: 'absl_base',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/base/call_once.h',
       'absl/base/casts.h',
@@ -1274,12 +1282,12 @@ local options_doc = {
       'absl/base/internal/thread_identity.cc',
       'absl/base/internal/unscaledcycleclock.cc',
     ],
-    'private-ldflags':
+    private_ldflags:
       [
         '-pthread',
         '-Wl,--whole-archive,-lpthread,--no-whole-archive',
       ]
-      + (if compiler_family == 'mingw' then
+      + (if family == 'mingw' then
            ['-ladvapi32'])
       + (if os == 'linux' then
            ['-lrt'])
@@ -1301,13 +1309,14 @@ local options_doc = {
   },
 
   atomic_hook_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ARCH', 'TARGET_ARCH', 'ABSL_BUILD_SHARED'],
-    name: ['absl_atomic_hook'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['ARCH', 'TARGET_ARCH', 'BUILD_SHARED'],
+    name: 'absl_atomic_hook',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/atomic_hook.h'],
-    'private-ldflags':
+    private_ldflags:
       if target_arch == 'arm' || target_arch == 'unknown' then
         ['-latomic'],
     deps: [
@@ -1317,11 +1326,12 @@ local options_doc = {
   },
 
   base_internal_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_base_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_base_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/base/internal/hide_ptr.h',
       'absl/base/internal/scheduling_mode.h',
@@ -1333,11 +1343,12 @@ local options_doc = {
   },
 
   config_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_config'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_config',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/base/config.h',
       'absl/base/options.h',
@@ -1346,17 +1357,18 @@ local options_doc = {
   },
 
   'absl/base/options.h': {
-    type: @'rules//patch:file',
+    type: '@rules//patch:file',
     src: [jst.file('absl/base/options.h')],
-    patch: [@'patches//:options.h.diff'],
+    patch: '@patches//:options.h.diff',
   },
 
   core_headers_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_core_headers'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_core_headers',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/base/attributes.h',
       'absl/base/const_init.h',
@@ -1371,11 +1383,12 @@ local options_doc = {
   },
 
   cycleclock_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cycleclock_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cycleclock_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/base/internal/cycleclock_config.h',
       'absl/base/internal/unscaledcycleclock_config.h',
@@ -1387,11 +1400,12 @@ local options_doc = {
   },
 
   dynamic_annotations_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_dynamic_annotations'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_dynamic_annotations',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/base/dynamic_annotations.h',
       'absl/base/internal/dynamic_annotations.h',
@@ -1403,11 +1417,12 @@ local options_doc = {
   },
 
   log_severity_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_severity'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_severity',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/log_severity.h'],
     srcs: ['absl/base/log_severity.cc'],
     deps: [
@@ -1417,11 +1432,12 @@ local options_doc = {
   },
 
   no_destructor_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_no_destructor'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_no_destructor',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/no_destructor.h'],
     deps: [
       'config',
@@ -1430,24 +1446,26 @@ local options_doc = {
   },
 
   nullability_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_nullability'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_nullability',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/nullability.h'],
     deps: ['config'],
   },
 
   raw_logging_internal_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ARCH', 'TARGET_ARCH', 'ABSL_BUILD_SHARED'],
-    name: ['absl_raw_logging_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['ARCH', 'TARGET_ARCH', 'BUILD_SHARED'],
+    name: 'absl_raw_logging_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/raw_logging.h'],
     srcs: ['absl/base/internal/raw_logging.cc'],
-    'private-ldflags':
+    private_ldflags:
       if target_arch == 'arm' || target_arch == 'unknown' then
         ['-latomic'],
     deps: [
@@ -1460,11 +1478,12 @@ local options_doc = {
   },
 
   spinlock_wait: {
-    type: @'rules//CC:library',
-    name: ['absl_spinlock_wait'],
+    type: '@rules//cc:library',
+    name: 'absl_spinlock_wait',
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/spinlock_wait.h'],
     srcs: ['absl/base/internal/spinlock_wait.cc'],
-    'private-hdrs': [
+    private_hdrs: [
       'absl/base/internal/spinlock_akaros.inc',
       'absl/base/internal/spinlock_linux.inc',
       'absl/base/internal/spinlock_posix.inc',
@@ -1478,21 +1497,23 @@ local options_doc = {
   },
 
   errno_saver_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_errno_saver'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_errno_saver',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/errno_saver.h'],
     deps: ['config'],
   },
 
   endian_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_endian'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_endian',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/base/internal/endian.h',
       'absl/base/internal/unaligned_access.h',
@@ -1506,21 +1527,23 @@ local options_doc = {
   },
 
   fast_type_id_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_fast_type_id'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_fast_type_id',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/fast_type_id.h'],
     deps: ['config'],
   },
 
   strerror_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_strerror'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_strerror',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/strerror.h'],
     srcs: ['absl/base/internal/strerror.cc'],
     deps: [
@@ -1531,11 +1554,12 @@ local options_doc = {
   },
 
   throw_delegate_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_throw_delegate'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_throw_delegate',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/throw_delegate.h'],
     srcs: ['absl/base/throw_delegate.cc'],
     deps: [
@@ -1545,17 +1569,18 @@ local options_doc = {
   },
 
   malloc_internal_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ARCH', 'TARGET_ARCH', 'ABSL_BUILD_SHARED'],
-    name: ['absl_malloc_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['ARCH', 'TARGET_ARCH', 'BUILD_SHARED'],
+    name: 'absl_malloc_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/base/internal/direct_mmap.h',
       'absl/base/internal/low_level_alloc.h',
     ],
     srcs: ['absl/base/internal/low_level_alloc.cc'],
-    'private-ldflags':
+    private_ldflags:
       [
         '-pthread',
         '-Wl,--whole-archive,-lpthread,--no-whole-archive',
@@ -1573,11 +1598,12 @@ local options_doc = {
   },
 
   prefetch_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_prefetch'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_prefetch',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/prefetch.h'],
     deps: [
       'config',
@@ -1586,11 +1612,12 @@ local options_doc = {
   },
 
   poison_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_poison'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_poison',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/base/internal/poison.cc'],
     hdrs: ['absl/base/internal/poison.h'],
     deps: [
@@ -1601,11 +1628,12 @@ local options_doc = {
   },
 
   hardening: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_hardening'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_hardening',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/hardening.h'],
     deps: [
       'config',
@@ -1614,11 +1642,12 @@ local options_doc = {
   },
 
   iterator_traits_internal_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_iterator_traits_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_iterator_traits_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/iterator_traits.h'],
     deps: [
       'config',
@@ -1627,21 +1656,23 @@ local options_doc = {
   },
 
   iterator_traits_test_helper_internal_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_iterator_traits_test_helper_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_iterator_traits_test_helper_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/iterator_traits_test_helper.h'],
     deps: ['config'],
   },
 
   nullability_traits_internal_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_nullability_traits_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_nullability_traits_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/nullability_traits.h'],
     deps: [
       'config',
@@ -1650,8 +1681,9 @@ local options_doc = {
   },
 
   tracing_internal: {
-    type: @'rules//CC:library',
-    name: ['absl_tracing_internal'],
+    type: '@rules//cc:library',
+    name: 'absl_tracing_internal',
+    pkg_version: pkg_version,
     hdrs: ['absl/base/internal/tracing.h'],
     srcs: ['absl/base/internal/tracing.cc'],
     deps: ['base'],
@@ -1659,11 +1691,12 @@ local options_doc = {
 
   // ===== absl/cleanup =====
   cleanup_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cleanup'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cleanup',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/cleanup/cleanup.h'],
     deps: [
       'cleanup_internal',
@@ -1674,11 +1707,12 @@ local options_doc = {
   },
 
   cleanup_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cleanup_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cleanup_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/cleanup/internal/cleanup.h'],
     deps: [
       'core_headers',
@@ -1689,11 +1723,12 @@ local options_doc = {
 
   // ===== absl/container =====
   inlined_vector_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_inlined_vector'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_inlined_vector',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/inlined_vector.h'],
     deps: [
       'inlined_vector_internal',
@@ -1710,11 +1745,12 @@ local options_doc = {
   },
 
   inlined_vector_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_inlined_vector_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_inlined_vector_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/inlined_vector.h'],
     deps: [
       'compressed_tuple',
@@ -1728,21 +1764,23 @@ local options_doc = {
   },
 
   compressed_tuple_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_compressed_tuple'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_compressed_tuple',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/compressed_tuple.h'],
     deps: ['utility'],
   },
 
   fixed_array_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_fixed_array'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_fixed_array',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/fixed_array.h'],
     deps: [
       'compressed_tuple',
@@ -1759,11 +1797,12 @@ local options_doc = {
   },
 
   container_memory_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_container_memory'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_container_memory',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/container_memory.h'],
     deps: [
       'config',
@@ -1775,11 +1814,12 @@ local options_doc = {
   },
 
   layout_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_layout'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_layout',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/layout.h'],
     deps: [
       'config',
@@ -1793,11 +1833,12 @@ local options_doc = {
   },
 
   flat_hash_map_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_flat_hash_map'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_flat_hash_map',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/flat_hash_map.h'],
     deps: [
       'container_memory',
@@ -1814,17 +1855,18 @@ local options_doc = {
   // library (upstream's own comment: "Internal-only target, do not depend
   // on directly.").
   node_slot_policy: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     hdrs: ['absl/container/internal/node_slot_policy.h'],
     deps: ['config'],
   },
 
   node_hash_map_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_node_hash_map'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_node_hash_map',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/node_hash_map.h'],
     components: ['node_slot_policy'],
     deps: [
@@ -1839,11 +1881,12 @@ local options_doc = {
   },
 
   hash_function_defaults_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_hash_function_defaults'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_hash_function_defaults',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/hash_function_defaults.h'],
     deps: [
       'config',
@@ -1855,11 +1898,12 @@ local options_doc = {
   },
 
   hash_container_defaults_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_hash_container_defaults'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_hash_container_defaults',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/hash_container_defaults.h'],
     deps: [
       'hash_function_defaults',
@@ -1868,11 +1912,12 @@ local options_doc = {
   },
 
   raw_hash_map_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_raw_hash_map'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_raw_hash_map',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/raw_hash_map.h'],
     deps: [
       'container_memory',
@@ -1886,11 +1931,12 @@ local options_doc = {
   },
 
   raw_hash_set_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_raw_hash_set'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_raw_hash_set',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/raw_hash_set.h'],
     srcs: ['absl/container/internal/raw_hash_set.cc'],
     deps: [
@@ -1925,11 +1971,12 @@ local options_doc = {
   },
 
   container_common: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_container_common'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_container_common',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/common.h'],
     deps: [
       'type_traits',
@@ -1938,11 +1985,12 @@ local options_doc = {
   },
 
   hash_policy_traits: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_hash_policy_traits'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_hash_policy_traits',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/hash_policy_traits.h'],
     deps: [
       'common_policy_traits',
@@ -1952,31 +2000,34 @@ local options_doc = {
   },
 
   common_policy_traits: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_common_policy_traits'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_common_policy_traits',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/common_policy_traits.h'],
     deps: ['type_traits'],
   },
 
   hashtable_debug_hooks: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_hashtable_debug_hooks'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_hashtable_debug_hooks',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/hashtable_debug_hooks.h'],
     deps: ['config'],
   },
 
   hashtablez_sampler: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_hashtablez_sampler'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_hashtablez_sampler',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/hashtablez_sampler.h'],
     srcs: [
       'absl/container/internal/hashtablez_sampler.cc',
@@ -1999,11 +2050,12 @@ local options_doc = {
   },
 
   flat_hash_set_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_flat_hash_set'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_flat_hash_set',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/flat_hash_set.h'],
     deps: [
       'container_memory',
@@ -2017,11 +2069,12 @@ local options_doc = {
   },
 
   btree_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_btree'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_btree',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/container/btree_map.h',
       'absl/container/btree_set.h',
@@ -2049,21 +2102,23 @@ local options_doc = {
   },
 
   raw_hash_set_resize_impl_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_raw_hash_set_resize_impl'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_raw_hash_set_resize_impl',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/raw_hash_set_resize_impl.h'],
     deps: ['config'],
   },
 
   hashtable_control_bytes: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_hashtable_control_bytes'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_hashtable_control_bytes',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/internal/hashtable_control_bytes.h'],
     deps: [
       'bits',
@@ -2074,11 +2129,12 @@ local options_doc = {
   },
 
   chunked_queue: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_chunked_queue'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_chunked_queue',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/container/chunked_queue.h',
       'absl/container/internal/chunked_queue.h',
@@ -2093,11 +2149,12 @@ local options_doc = {
   },
 
   linked_hash_map: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_linked_hash_map'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_linked_hash_map',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/linked_hash_map.h'],
     deps: [
       'config',
@@ -2109,11 +2166,12 @@ local options_doc = {
   },
 
   linked_hash_set: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_linked_hash_set'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_linked_hash_set',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/container/linked_hash_set.h'],
     deps: [
       'config',
@@ -2125,11 +2183,12 @@ local options_doc = {
 
   // ===== absl/crc =====
   crc_cord_state_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_crc_cord_state'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_crc_cord_state',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/crc/internal/crc_cord_state.h'],
     srcs: ['absl/crc/internal/crc_cord_state.cc'],
     deps: [
@@ -2141,11 +2200,12 @@ local options_doc = {
   },
 
   crc32c_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_crc32c'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_crc32c',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/crc/crc32c.h',
       'absl/crc/internal/crc32c.h',
@@ -2172,11 +2232,12 @@ local options_doc = {
   },
 
   cpu_detect: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_crc_cpu_detect'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_crc_cpu_detect',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/crc/internal/cpu_detect.h'],
     srcs: ['absl/crc/internal/cpu_detect.cc'],
     deps: [
@@ -2186,8 +2247,9 @@ local options_doc = {
   },
 
   crc_internal: {
-    type: @'rules//CC:library',
-    name: ['absl_crc_internal'],
+    type: '@rules//cc:library',
+    name: 'absl_crc_internal',
+    pkg_version: pkg_version,
     hdrs: [
       'absl/crc/internal/crc.h',
       'absl/crc/internal/crc32_x86_arm_combined_simd.h',
@@ -2196,7 +2258,7 @@ local options_doc = {
       'absl/crc/internal/crc.cc',
       'absl/crc/internal/crc_x86_arm_combined.cc',
     ],
-    'private-hdrs': ['absl/crc/internal/crc_internal.h'],
+    private_hdrs: ['absl/crc/internal/crc_internal.h'],
     deps: [
       'cpu_detect',
       'config',
@@ -2210,11 +2272,12 @@ local options_doc = {
   },
 
   non_temporal_memcpy: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_non_temporal_memcpy'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_non_temporal_memcpy',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/crc/internal/non_temporal_memcpy.h'],
     deps: [
       'non_temporal_arm_intrinsics',
@@ -2224,36 +2287,43 @@ local options_doc = {
   },
 
   non_temporal_arm_intrinsics: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_non_temporal_arm_intrinsics'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_non_temporal_arm_intrinsics',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/crc/internal/non_temporal_arm_intrinsics.h'],
     deps: ['config'],
   },
 
   // ===== absl/debugging =====
   symbolize_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['TOOLCHAIN_CONFIG', 'ARCH', 'TARGET_ARCH', 'ABSL_BUILD_SHARED'],
-    name: ['absl_symbolize'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: [
+      'TOOLCHAIN_CONFIG',
+      'ARCH',
+      'TARGET_ARCH',
+      'BUILD_SHARED',
+    ],
+    name: 'absl_symbolize',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/debugging/internal/symbolize.h',
       'absl/debugging/symbolize.h',
     ],
     srcs: ['absl/debugging/symbolize.cc'],
-    'private-hdrs': [
+    private_hdrs: [
       'absl/debugging/symbolize_darwin.inc',
       'absl/debugging/symbolize_elf.inc',
       'absl/debugging/symbolize_emscripten.inc',
       'absl/debugging/symbolize_unimplemented.inc',
       'absl/debugging/symbolize_win32.inc',
     ],
-    'private-ldflags':
-      (if compiler_family == 'mingw' then
+    private_ldflags:
+      (if family == 'mingw' then
          ['-ladvapi32'])
       + (if target_arch == 'arm' || target_arch == 'unknown' then
            ['-latomic']),
@@ -2271,11 +2341,12 @@ local options_doc = {
   },
 
   examine_stack_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_examine_stack'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_examine_stack',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/debugging/internal/examine_stack.cc'],
     hdrs: ['absl/debugging/internal/examine_stack.h'],
     deps: [
@@ -2288,17 +2359,18 @@ local options_doc = {
   },
 
   stacktrace_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_stacktrace'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_stacktrace',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/debugging/stacktrace.h',
       'absl/debugging/internal/stacktrace_x86-inl.inc',
     ],
     srcs: ['absl/debugging/stacktrace.cc'],
-    'private-hdrs': [
+    private_hdrs: [
       'absl/debugging/internal/stacktrace_config.h',
       'absl/debugging/internal/stacktrace_aarch64-inl.inc',
       'absl/debugging/internal/stacktrace_arm-inl.inc',
@@ -2320,11 +2392,12 @@ local options_doc = {
   },
 
   debugging_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_debugging_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_debugging_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/debugging/internal/address_is_readable.h',
       'absl/debugging/internal/addresses.h',
@@ -2346,11 +2419,12 @@ local options_doc = {
   },
 
   leak_check_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_leak_check'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_leak_check',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/debugging/leak_check.h'],
     srcs: ['absl/debugging/leak_check.cc'],
     deps: [
@@ -2360,11 +2434,12 @@ local options_doc = {
   },
 
   demangle_internal_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_demangle_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_demangle_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/debugging/internal/demangle.h'],
     srcs: ['absl/debugging/internal/demangle.cc'],
     deps: [
@@ -2378,11 +2453,12 @@ local options_doc = {
   },
 
   bounded_utf8_length_sequence_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_bounded_utf8_length_sequence'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_bounded_utf8_length_sequence',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/debugging/internal/bounded_utf8_length_sequence.h'],
     deps: [
       'config',
@@ -2391,11 +2467,12 @@ local options_doc = {
   },
 
   decode_rust_punycode_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_decode_rust_punycode'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_decode_rust_punycode',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/debugging/internal/decode_rust_punycode.h'],
     srcs: ['absl/debugging/internal/decode_rust_punycode.cc'],
     deps: [
@@ -2407,11 +2484,12 @@ local options_doc = {
   },
 
   demangle_rust_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_demangle_rust'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_demangle_rust',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/debugging/internal/demangle_rust.h'],
     srcs: ['absl/debugging/internal/demangle_rust.cc'],
     deps: [
@@ -2422,11 +2500,12 @@ local options_doc = {
   },
 
   utf8_for_code_point_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_utf8_for_code_point'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_utf8_for_code_point',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/debugging/internal/utf8_for_code_point.h'],
     srcs: ['absl/debugging/internal/utf8_for_code_point.cc'],
     deps: ['config'],
@@ -2434,11 +2513,12 @@ local options_doc = {
 
   // ===== absl/flags =====
   path_util: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_path_util'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_path_util',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/flags/internal/path_util.h'],
     deps: [
       'config',
@@ -2447,8 +2527,9 @@ local options_doc = {
   },
 
   program_name: {
-    type: @'rules//CC:library',
-    name: ['absl_program_name'],
+    type: '@rules//cc:library',
+    name: 'absl_program_name',
+    pkg_version: pkg_version,
     srcs: ['absl/flags/internal/program_name.cc'],
     hdrs: ['absl/flags/internal/program_name.h'],
     deps: [
@@ -2462,11 +2543,12 @@ local options_doc = {
   },
 
   flags_config: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_flags_config'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_flags_config',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/flags/usage_config.cc'],
     hdrs: [
       'absl/flags/config.h',
@@ -2484,11 +2566,12 @@ local options_doc = {
   },
 
   flags_marshalling_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_flags_marshalling'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_flags_marshalling',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/flags/marshalling.cc'],
     hdrs: ['absl/flags/marshalling.h'],
     deps: [
@@ -2503,11 +2586,12 @@ local options_doc = {
   },
 
   commandlineflag_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_commandlineflag_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_commandlineflag_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/flags/internal/commandlineflag.cc'],
     hdrs: ['absl/flags/internal/commandlineflag.h'],
     deps: [
@@ -2517,11 +2601,12 @@ local options_doc = {
   },
 
   commandlineflag: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_commandlineflag'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_commandlineflag',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/flags/commandlineflag.cc'],
     hdrs: ['absl/flags/commandlineflag.h'],
     deps: [
@@ -2535,8 +2620,9 @@ local options_doc = {
   },
 
   private_handle_accessor: {
-    type: @'rules//CC:library',
-    name: ['absl_private_handle_accessor'],
+    type: '@rules//cc:library',
+    name: 'absl_private_handle_accessor',
+    pkg_version: pkg_version,
     srcs: ['absl/flags/internal/private_handle_accessor.cc'],
     hdrs: ['absl/flags/internal/private_handle_accessor.h'],
     deps: [
@@ -2548,11 +2634,12 @@ local options_doc = {
   },
 
   reflection: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_reflection'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_reflection',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/flags/reflection.cc'],
     hdrs: [
       'absl/flags/internal/registry.h',
@@ -2574,8 +2661,9 @@ local options_doc = {
   },
 
   flag_internal: {
-    type: @'rules//CC:library',
-    name: ['absl_flag_internal'],
+    type: '@rules//cc:library',
+    name: 'absl_flag_internal',
+    pkg_version: pkg_version,
     srcs: ['absl/flags/internal/flag.cc'],
     hdrs: [
       'absl/flags/internal/flag.h',
@@ -2602,11 +2690,12 @@ local options_doc = {
   },
 
   flags_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_flags'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_flags',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/flags/declare.h',
       'absl/flags/flag.h',
@@ -2625,11 +2714,12 @@ local options_doc = {
 
   // ===== absl/functional =====
   function_ref_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_function_ref'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_function_ref',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/functional/function_ref.h',
       'absl/functional/internal/function_ref.h',
@@ -2644,11 +2734,12 @@ local options_doc = {
   },
 
   any_invocable_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_any_invocable'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_any_invocable',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/functional/any_invocable.h',
       'absl/functional/internal/any_invocable.h',
@@ -2663,11 +2754,12 @@ local options_doc = {
   },
 
   bind_front_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_bind_front'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_bind_front',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/functional/bind_front.h',
       'absl/functional/internal/front_binder.h',
@@ -2680,11 +2772,12 @@ local options_doc = {
   },
 
   bind_back_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_bind_back'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_bind_back',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/functional/bind_back.h',
       'absl/functional/internal/back_binder.h',
@@ -2697,22 +2790,24 @@ local options_doc = {
   },
 
   overload_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_overload'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_overload',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/functional/overload.h'],
     deps: ['meta'],
   },
 
   // ===== absl/hash =====
   hash_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_hash'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_hash',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/hash/hash.h',
       'absl/hash/internal/hash.h',
@@ -2740,8 +2835,9 @@ local options_doc = {
   // low_level_hash's implementation was merged into city upstream —
   // city.h/.cc now absorb what used to be a separate compiled target.
   city: {
-    type: @'rules//CC:library',
-    name: ['absl_city'],
+    type: '@rules//cc:library',
+    name: 'absl_city',
+    pkg_version: pkg_version,
     hdrs: ['absl/hash/internal/city.h'],
     srcs: ['absl/hash/internal/city.cc'],
     deps: [
@@ -2753,22 +2849,24 @@ local options_doc = {
   },
 
   weakly_mixed_integer: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_weakly_mixed_integer'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_weakly_mixed_integer',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/hash/internal/weakly_mixed_integer.h'],
     deps: ['config'],
   },
 
   // ===== absl/log =====
   absl_check_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_absl_check'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_absl_check',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/absl_check.h'],
     deps: [
       'log_internal_check_impl',
@@ -2776,11 +2874,12 @@ local options_doc = {
   },
 
   absl_log_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_absl_log'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_absl_log',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/absl_log.h'],
     deps: [
       'log_internal_log_impl',
@@ -2788,11 +2887,12 @@ local options_doc = {
   },
 
   check_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_check'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_check',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/check.h'],
     deps: [
       'log_internal_check_impl',
@@ -2804,11 +2904,12 @@ local options_doc = {
   },
 
   die_if_null_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_die_if_null'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_die_if_null',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/die_if_null.cc'],
     hdrs: ['absl/log/die_if_null.h'],
     deps: [
@@ -2822,11 +2923,12 @@ local options_doc = {
   },
 
   log_globals_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_globals'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_globals',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/globals.cc'],
     hdrs: ['absl/log/globals.h'],
     deps: [
@@ -2842,11 +2944,12 @@ local options_doc = {
   },
 
   log_initialize_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_initialize'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_initialize',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/initialize.cc'],
     hdrs: ['absl/log/initialize.h'],
     deps: [
@@ -2858,11 +2961,12 @@ local options_doc = {
   },
 
   log_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/log.h'],
     deps: [
       'vlog_is_on',
@@ -2871,11 +2975,12 @@ local options_doc = {
   },
 
   log_entry_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_entry'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_entry',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/log_entry.cc'],
     hdrs: ['absl/log/log_entry.h'],
     deps: [
@@ -2891,11 +2996,12 @@ local options_doc = {
   },
 
   log_sink_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_sink'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_sink',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/log_sink.cc'],
     hdrs: ['absl/log/log_sink.h'],
     deps: [
@@ -2905,11 +3011,12 @@ local options_doc = {
   },
 
   log_sink_registry_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_sink_registry'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_sink_registry',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/log_sink_registry.h'],
     deps: [
       'log_sink',
@@ -2920,11 +3027,12 @@ local options_doc = {
   },
 
   absl_vlog_is_on_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_absl_vlog_is_on'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_absl_vlog_is_on',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/absl_vlog_is_on.h'],
     deps: [
       'config',
@@ -2935,22 +3043,24 @@ local options_doc = {
   },
 
   vlog_is_on: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_vlog_is_on'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_vlog_is_on',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/vlog_is_on.h'],
     deps: ['absl_vlog_is_on'],
   },
 
   // ===== absl/log/internal =====
   log_internal_check_impl_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_check_impl'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_check_impl',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/check_impl.h'],
     deps: [
       'log_internal_check_op',
@@ -2961,11 +3071,12 @@ local options_doc = {
   },
 
   log_internal_check_op_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_check_op'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_check_op',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/internal/check_op.cc'],
     hdrs: ['absl/log/internal/check_op.h'],
     deps: [
@@ -2983,11 +3094,12 @@ local options_doc = {
   },
 
   log_internal_conditions_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_conditions'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_conditions',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/internal/conditions.cc'],
     hdrs: ['absl/log/internal/conditions.h'],
     deps: [
@@ -2999,11 +3111,12 @@ local options_doc = {
   },
 
   log_internal_config_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_config'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_config',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/config.h'],
     deps: [
       'config',
@@ -3012,11 +3125,12 @@ local options_doc = {
   },
 
   format: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_format'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_format',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/internal/log_format.cc'],
     hdrs: ['absl/log/internal/log_format.h'],
     deps: [
@@ -3034,11 +3148,12 @@ local options_doc = {
   },
 
   log_internal_globals_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_globals'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_globals',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/internal/globals.cc'],
     hdrs: ['absl/log/internal/globals.h'],
     deps: [
@@ -3052,11 +3167,12 @@ local options_doc = {
   },
 
   log_internal_log_impl_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_log_impl'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_log_impl',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/log_impl.h'],
     deps: [
       'log_internal_conditions',
@@ -3067,11 +3183,12 @@ local options_doc = {
   },
 
   log_internal_message_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_message'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_message',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/internal/log_message.cc'],
     hdrs: ['absl/log/internal/log_message.h'],
     deps: [
@@ -3106,11 +3223,12 @@ local options_doc = {
   },
 
   append_truncated: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_append_truncated'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_append_truncated',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/append_truncated.h'],
     deps: [
       'config',
@@ -3121,11 +3239,12 @@ local options_doc = {
   },
 
   log_sink_set: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_sink_set'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_sink_set',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/internal/log_sink_set.cc'],
     hdrs: ['absl/log/internal/log_sink_set.h'],
     deps: [
@@ -3148,11 +3267,12 @@ local options_doc = {
   },
 
   log_internal_nullguard_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_nullguard'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_nullguard',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/internal/nullguard.cc'],
     hdrs: ['absl/log/internal/nullguard.h'],
     deps: [
@@ -3162,11 +3282,12 @@ local options_doc = {
   },
 
   log_internal_nullstream_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_nullstream'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_nullstream',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/nullstream.h'],
     deps: [
       'config',
@@ -3177,11 +3298,12 @@ local options_doc = {
   },
 
   log_internal_strip_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_strip'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_strip',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/strip.h'],
     deps: [
       'log_internal_message',
@@ -3192,11 +3314,12 @@ local options_doc = {
   },
 
   log_internal_voidify_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_voidify'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_voidify',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/voidify.h'],
     deps: [
       'config',
@@ -3205,11 +3328,12 @@ local options_doc = {
   },
 
   proto: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_proto'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_proto',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     srcs: ['absl/log/internal/proto.cc'],
     hdrs: ['absl/log/internal/proto.h'],
     deps: [
@@ -3222,11 +3346,12 @@ local options_doc = {
   },
 
   log_internal_container: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_container'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_container',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/container.h'],
     deps: [
       'config',
@@ -3236,11 +3361,12 @@ local options_doc = {
   },
 
   structured_proto: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_structured_proto'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_structured_proto',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/structured_proto.h'],
     srcs: ['absl/log/internal/structured_proto.cc'],
     deps: [
@@ -3253,11 +3379,12 @@ local options_doc = {
   },
 
   log_internal_fnmatch_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_log_internal_fnmatch'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_log_internal_fnmatch',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/fnmatch.h'],
     srcs: ['absl/log/internal/fnmatch.cc'],
     deps: [
@@ -3267,11 +3394,12 @@ local options_doc = {
   },
 
   vlog_config_internal_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_vlog_config_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_vlog_config_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/log/internal/vlog_config.h'],
     srcs: ['absl/log/internal/vlog_config.cc'],
     deps: [
@@ -3289,11 +3417,12 @@ local options_doc = {
 
   // ===== absl/memory =====
   memory_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_memory'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_memory',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/memory/memory.h'],
     deps: [
       'core_headers',
@@ -3303,11 +3432,12 @@ local options_doc = {
 
   // ===== absl/meta =====
   type_traits_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_type_traits'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_type_traits',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/meta/type_traits.h'],
     deps: [
       'config',
@@ -3316,21 +3446,23 @@ local options_doc = {
   },
 
   constexpr_testing_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_constexpr_testing_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_constexpr_testing_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/meta/internal/constexpr_testing.h'],
     deps: ['config'],
   },
 
   requires_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_requires_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_requires_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/meta/internal/requires.h'],
     deps: ['config'],
   },
@@ -3338,21 +3470,23 @@ local options_doc = {
   // Umbrella component target: no srcs/hdrs of its own upstream, just
   // aggregates type_traits.
   meta_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_meta'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_meta',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     deps: ['type_traits'],
   },
 
   // ===== absl/numeric =====
   int128_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_int128'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_int128',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/numeric/int128.h',
       'absl/numeric/int128_have_intrinsic.inc',
@@ -3368,11 +3502,12 @@ local options_doc = {
   },
 
   bits_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_bits'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_bits',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/numeric/bits.h',
       'absl/numeric/internal/bits.h',
@@ -3385,22 +3520,24 @@ local options_doc = {
   },
 
   numeric_representation_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_numeric_representation'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_numeric_representation',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/numeric/internal/representation.h'],
     deps: ['config'],
   },
 
   // ===== absl/profiling =====
   exponential_biased_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_exponential_biased'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_exponential_biased',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/profiling/internal/exponential_biased.h'],
     srcs: ['absl/profiling/internal/exponential_biased.cc'],
     deps: [
@@ -3410,11 +3547,12 @@ local options_doc = {
   },
 
   sample_recorder_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_sample_recorder'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_sample_recorder',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/profiling/internal/sample_recorder.h'],
     deps: [
       'config',
@@ -3425,8 +3563,9 @@ local options_doc = {
   },
 
   profile_builder: {
-    type: @'rules//CC:library',
-    name: ['absl_profile_builder'],
+    type: '@rules//cc:library',
+    name: 'absl_profile_builder',
+    pkg_version: pkg_version,
     hdrs: ['absl/profiling/internal/profile_builder.h'],
     srcs: ['absl/profiling/internal/profile_builder.cc'],
     deps: [
@@ -3442,11 +3581,12 @@ local options_doc = {
   },
 
   hashtable_profiler: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_hashtable_profiler'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_hashtable_profiler',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/profiling/hashtable.h'],
     srcs: ['absl/profiling/hashtable.cc'],
     components: ['profile_builder'],
@@ -3462,11 +3602,12 @@ local options_doc = {
 
   // ===== absl/random =====
   random_random_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_random_random'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_random_random',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/random.h'],
     components: ['seed_sequences'],
     deps: [
@@ -3479,11 +3620,12 @@ local options_doc = {
   },
 
   random_distributions_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_random_distributions'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_random_distributions',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/random/bernoulli_distribution.h',
       'absl/random/beta_distribution.h',
@@ -3520,11 +3662,12 @@ local options_doc = {
   },
 
   random_bit_gen_ref_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_random_bit_gen_ref'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_random_bit_gen_ref',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/bit_gen_ref.h'],
     deps: [
       'config',
@@ -3538,11 +3681,12 @@ local options_doc = {
   },
 
   internal_nonsecure_base: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_nonsecure_base'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_nonsecure_base',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/nonsecure_base.h'],
     deps: [
       'config',
@@ -3555,11 +3699,12 @@ local options_doc = {
   },
 
   internal_pcg_engine: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_pcg_engine'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_pcg_engine',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/pcg_engine.h'],
     deps: [
       'internal_fastmath',
@@ -3572,14 +3717,15 @@ local options_doc = {
 
   // Replaces the old pool_urbg implementation upstream.
   internal_entropy_pool_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_entropy_pool'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_entropy_pool',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/entropy_pool.h'],
     srcs: ['absl/random/internal/entropy_pool.cc'],
-    'private-ldflags': [
+    private_ldflags: [
       '-pthread',
       '-Wl,--whole-archive,-lpthread,--no-whole-archive',
     ],
@@ -3597,11 +3743,12 @@ local options_doc = {
   },
 
   internal_randen_engine: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_randen_engine'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_randen_engine',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/randen_engine.h'],
     deps: [
       'internal_iostream_state_saver',
@@ -3612,8 +3759,9 @@ local options_doc = {
   },
 
   seed_sequences: {
-    type: @'rules//CC:library',
-    name: ['absl_seed_sequences'],
+    type: '@rules//cc:library',
+    name: 'absl_seed_sequences',
+    pkg_version: pkg_version,
     hdrs: ['absl/random/seed_sequences.h'],
     srcs: ['absl/random/seed_sequences.cc'],
     deps: [
@@ -3629,11 +3777,12 @@ local options_doc = {
   },
 
   internal_generate_real: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_generate_real'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_generate_real',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/generate_real.h'],
     deps: [
       'internal_fastmath',
@@ -3644,11 +3793,12 @@ local options_doc = {
   },
 
   internal_distribution_caller: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_distribution_caller'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_distribution_caller',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/distribution_caller.h'],
     deps: [
       'config',
@@ -3660,11 +3810,12 @@ local options_doc = {
   },
 
   random_internal_fast_uniform_bits_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_random_internal_fast_uniform_bits'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_random_internal_fast_uniform_bits',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/fast_uniform_bits.h'],
     deps: [
       'random_internal_traits',
@@ -3674,21 +3825,23 @@ local options_doc = {
   },
 
   internal_fastmath: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_fastmath'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_fastmath',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/fastmath.h'],
     deps: ['bits'],
   },
 
   internal_iostream_state_saver: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_iostream_state_saver'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_iostream_state_saver',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/iostream_state_saver.h'],
     deps: [
       'config',
@@ -3698,11 +3851,12 @@ local options_doc = {
   },
 
   random_internal_traits_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_random_internal_traits'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_random_internal_traits',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/traits.h'],
     deps: [
       'config',
@@ -3713,11 +3867,12 @@ local options_doc = {
   },
 
   internal_uniform_helper: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_uniform_helper'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_uniform_helper',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/uniform_helper.h'],
     deps: [
       'random_internal_traits',
@@ -3728,11 +3883,12 @@ local options_doc = {
   },
 
   internal_wide_multiply: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_wide_multiply'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_wide_multiply',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/wide_multiply.h'],
     deps: [
       'random_internal_traits',
@@ -3743,11 +3899,12 @@ local options_doc = {
   },
 
   random_internal_salted_seed_seq_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_random_internal_salted_seed_seq'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_random_internal_salted_seed_seq',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/salted_seed_seq.h'],
     deps: [
       'random_internal_seed_material',
@@ -3759,16 +3916,17 @@ local options_doc = {
   },
 
   random_internal_seed_material_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['USE_SYSTEM_LIBS', 'OS', 'ABSL_BUILD_SHARED'],
-    name: ['absl_random_internal_seed_material'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['OS', 'BUILD_SHARED'],
+    name: 'absl_random_internal_seed_material',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/seed_material.h'],
     srcs: ['absl/random/internal/seed_material.cc'],
-    'private-ldflags':
-      if jst.env('USE_SYSTEM_LIBS') && os == 'windows' then
-        ['-lbcrypt'],
+    private_ldflags:
+      // bcrypt is part of the Windows SDK
+      if os == 'windows' then ['-lbcrypt'],
     deps:
       [
         'random_internal_fast_uniform_bits',
@@ -3779,16 +3937,15 @@ local options_doc = {
         'optional',
         'span',
       ]
-      + (if !jst.env('USE_SYSTEM_LIBS') && os == 'windows' then
-           [@'bcrypt//:bcrypt']),
   },
 
   internal_randen: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_randen'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_randen',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/randen.h'],
     srcs: ['absl/random/internal/randen.cc'],
     components: [
@@ -3802,11 +3959,12 @@ local options_doc = {
   },
 
   seed_gen_exception: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_seed_gen_exception'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_seed_gen_exception',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/seed_gen_exception.h'],
     srcs: ['absl/random/seed_gen_exception.cc'],
     deps: [
@@ -3816,11 +3974,12 @@ local options_doc = {
   },
 
   random_mocking_access: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_random_mocking_access'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_random_mocking_access',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/mocking_access.h'],
     deps: [
       'config',
@@ -3830,11 +3989,12 @@ local options_doc = {
   },
 
   random_internal_mock_helpers: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_random_internal_mock_helpers'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_random_internal_mock_helpers',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/mock_helpers.h'],
     deps: [
       'config',
@@ -3845,11 +4005,12 @@ local options_doc = {
   },
 
   internal_platform: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_platform'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_platform',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/random/internal/randen_traits.h',
       'absl/random/internal/platform.h',
@@ -3863,8 +4024,9 @@ local options_doc = {
   },
 
   internal_randen_hwaes: {
-    type: @'rules//CC:library',
-    name: ['absl_internal_randen_hwaes'],
+    type: '@rules//cc:library',
+    name: 'absl_internal_randen_hwaes',
+    pkg_version: pkg_version,
     hdrs: [
       'absl/random/internal/randen_detect.h',
       'absl/random/internal/randen_hwaes.h',
@@ -3880,8 +4042,9 @@ local options_doc = {
   },
 
   internal_randen_slow: {
-    type: @'rules//CC:library',
-    name: ['absl_internal_randen_slow'],
+    type: '@rules//cc:library',
+    name: 'absl_internal_randen_slow',
+    pkg_version: pkg_version,
     hdrs: ['absl/random/internal/randen_slow.h'],
     srcs: ['absl/random/internal/randen_slow.cc'],
     deps: [
@@ -3894,18 +4057,19 @@ local options_doc = {
   },
 
   internal_randen_hwaes_impl: {
-    type: @'rules//CC:library',
-    name: ['absl_internal_randen_hwaes_impl'],
+    type: '@rules//cc:library',
+    name: 'absl_internal_randen_hwaes_impl',
+    pkg_version: pkg_version,
     arguments_config: ['ARCH', 'TARGET_ARCH', 'TOOLCHAIN_CONFIG'],
-    'private-hdrs': ['absl/random/internal/randen_hwaes.h'],
+    private_hdrs: ['absl/random/internal/randen_hwaes.h'],
     srcs: ['absl/random/internal/randen_hwaes.cc'],
-    'private-cflags':
+    private_cflags:
       if target_arch == 'arm' then
         ['-mfpu=neon']
       else if target_arch == 'arm64' then
         ['-march=armv8-a+crypto']
       else if target_arch == 'x86_64' &&
-              compiler_family != 'msvc' then
+              family != 'msvc' then
         ['-maes', '-msse4.1'],
     deps: [
       'internal_platform',
@@ -3917,11 +4081,12 @@ local options_doc = {
 
   // ===== absl/status =====
   status_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_status'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_status',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/status/status.h',
       'absl/status/status_payload_printer.h',
@@ -3964,11 +4129,12 @@ local options_doc = {
   },
 
   statusor_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_statusor'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_statusor',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/status/statusor.h',
       'absl/status/internal/statusor_internal.h',
@@ -3992,11 +4158,12 @@ local options_doc = {
   },
 
   status_builder_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_status_builder'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_status_builder',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/status/status_builder.h'],
     srcs: ['absl/status/status_builder.cc'],
     deps: [
@@ -4015,11 +4182,12 @@ local options_doc = {
   },
 
   status_macros_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_status_macros'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_status_macros',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/status/status_macros.h'],
     deps: [
       'core_headers',
@@ -4032,11 +4200,12 @@ local options_doc = {
 
   // ===== absl/strings =====
   string_view_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_string_view'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_string_view',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/string_view.h'],
     deps: [
       'config',
@@ -4046,11 +4215,12 @@ local options_doc = {
   },
 
   strings_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_strings'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_strings',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/strings/ascii.h',
       'absl/strings/charconv.h',
@@ -4088,7 +4258,7 @@ local options_doc = {
       'absl/strings/str_split.cc',
       'absl/strings/substitute.cc',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'absl/strings/internal/charconv_bigint.h',
       'absl/strings/internal/charconv_parse.h',
       'absl/strings/internal/memutil.h',
@@ -4117,11 +4287,12 @@ local options_doc = {
   },
 
   strings_internal_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_strings_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_strings_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/strings/internal/escaping.h',
       'absl/strings/internal/ostringstream.h',
@@ -4147,11 +4318,12 @@ local options_doc = {
   // (i.e. no compiled .cc); strings/strings_internal/cord all #include
   // them directly, so they need to stay "hdrs" to propagate.
   strings_append_and_overwrite: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_strings_append_and_overwrite'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_strings_append_and_overwrite',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/internal/append_and_overwrite.h'],
     deps: [
       'config',
@@ -4163,11 +4335,12 @@ local options_doc = {
   },
 
   strings_resize_and_overwrite: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_strings_resize_and_overwrite'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_strings_resize_and_overwrite',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/resize_and_overwrite.h'],
     deps: [
       'config',
@@ -4179,11 +4352,12 @@ local options_doc = {
   },
 
   stringify_stream: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_stringify_stream'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_stringify_stream',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/internal/stringify_stream.h'],
     deps: [
       'config',
@@ -4192,11 +4366,12 @@ local options_doc = {
   },
 
   generic_printer_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_generic_printer_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_generic_printer_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/strings/internal/generic_printer.h',
       'absl/strings/internal/generic_printer_internal.h',
@@ -4212,11 +4387,12 @@ local options_doc = {
   },
 
   cord_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cord'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cord',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/strings/cord.h',
       'absl/strings/cord_buffer.h',
@@ -4266,11 +4442,12 @@ local options_doc = {
   },
 
   cord_internal: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cord_internal'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cord_internal',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/strings/internal/cord_data_edge.h',
       'absl/strings/internal/cord_internal.h',
@@ -4308,11 +4485,12 @@ local options_doc = {
   },
 
   cordz_functions: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cordz_functions'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cordz_functions',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/internal/cordz_functions.h'],
     srcs: ['absl/strings/internal/cordz_functions.cc'],
     deps: [
@@ -4324,14 +4502,15 @@ local options_doc = {
   },
 
   cordz_info: {
-    type: @'rules//CC:library',
-    arguments_config: ['ARCH', 'TARGET_ARCH', 'ABSL_BUILD_SHARED'],
-    name: ['absl_cordz_info'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['ARCH', 'TARGET_ARCH', 'BUILD_SHARED'],
+    name: 'absl_cordz_info',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/internal/cordz_info.h'],
     srcs: ['absl/strings/internal/cordz_info.cc'],
-    'private-ldflags':
+    private_ldflags:
       if target_arch == 'arm' || target_arch == 'unknown' then
         ['-latomic'],
     deps: [
@@ -4354,11 +4533,12 @@ local options_doc = {
   },
 
   cordz_update_scope: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cordz_update_scope'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cordz_update_scope',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/internal/cordz_update_scope.h'],
     deps: [
       'cord_internal',
@@ -4370,11 +4550,12 @@ local options_doc = {
   },
 
   cordz_update_tracker: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cordz_update_tracker'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cordz_update_tracker',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/internal/cordz_update_tracker.h'],
     deps: [
       'config',
@@ -4382,11 +4563,12 @@ local options_doc = {
   },
 
   cordz_handle: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cordz_handle'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cordz_handle',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/internal/cordz_handle.h'],
     srcs: ['absl/strings/internal/cordz_handle.cc'],
     deps: [
@@ -4398,11 +4580,12 @@ local options_doc = {
   },
 
   cordz_statistics: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_cordz_statistics'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_cordz_statistics',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/internal/cordz_statistics.h'],
     deps: [
       'cordz_update_tracker',
@@ -4411,11 +4594,12 @@ local options_doc = {
   },
 
   str_format_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_str_format'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_str_format',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/str_format.h'],
     components: ['str_format_internal'],
     deps: [
@@ -4428,8 +4612,9 @@ local options_doc = {
   },
 
   str_format_internal: {
-    type: @'rules//CC:library',
-    name: ['absl_str_format_internal'],
+    type: '@rules//cc:library',
+    name: 'absl_str_format_internal',
+    pkg_version: pkg_version,
     hdrs: [
       'absl/strings/internal/str_format/arg.h',
       'absl/strings/internal/str_format/bind.h',
@@ -4467,21 +4652,23 @@ local options_doc = {
   },
 
   has_ostream_operator_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_has_ostream_operator'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_has_ostream_operator',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/has_ostream_operator.h'],
     deps: ['config'],
   },
 
   charset_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_charset'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_charset',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/strings/charset.h'],
     deps: [
       'string_view',
@@ -4491,11 +4678,12 @@ local options_doc = {
 
   // ===== absl/synchronization =====
   synchronization_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ARCH', 'TARGET_ARCH', 'ABSL_BUILD_SHARED'],
-    name: ['absl_synchronization'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['ARCH', 'TARGET_ARCH', 'BUILD_SHARED'],
+    name: 'absl_synchronization',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/synchronization/barrier.h',
       'absl/synchronization/blocking_counter.h',
@@ -4526,7 +4714,7 @@ local options_doc = {
       'absl/synchronization/mutex.cc',
       'absl/synchronization/notification.cc',
     ],
-    'private-ldflags':
+    private_ldflags:
       [
         '-pthread',
         '-Wl,--whole-archive,-lpthread,--no-whole-archive',
@@ -4556,8 +4744,9 @@ local options_doc = {
   },
 
   graphcycles_internal: {
-    type: @'rules//CC:library',
-    name: ['absl_graphcycles_internal'],
+    type: '@rules//cc:library',
+    name: 'absl_graphcycles_internal',
+    pkg_version: pkg_version,
     hdrs: ['absl/synchronization/internal/graphcycles.h'],
     srcs: ['absl/synchronization/internal/graphcycles.cc'],
     deps: [
@@ -4571,8 +4760,9 @@ local options_doc = {
   },
 
   kernel_timeout_internal: {
-    type: @'rules//CC:library',
-    name: ['absl_kernel_timeout_internal'],
+    type: '@rules//cc:library',
+    name: 'absl_kernel_timeout_internal',
+    pkg_version: pkg_version,
     srcs: ['absl/synchronization/internal/kernel_timeout.cc'],
     hdrs: ['absl/synchronization/internal/kernel_timeout.h'],
     deps: [
@@ -4586,11 +4776,12 @@ local options_doc = {
 
   // ===== absl/time =====
   time_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_time'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_time',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/time/civil_time.h',
       'absl/time/clock.h',
@@ -4603,7 +4794,7 @@ local options_doc = {
       'absl/time/format.cc',
       'absl/time/time.cc',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'absl/time/internal/get_current_time_chrono.inc',
       'absl/time/internal/get_current_time_posix.inc',
     ],
@@ -4621,11 +4812,12 @@ local options_doc = {
   },
 
   clock_interface: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_clock_interface'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_clock_interface',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/time/clock_interface.h'],
     srcs: ['absl/time/clock_interface.cc'],
     deps: [
@@ -4640,11 +4832,12 @@ local options_doc = {
   },
 
   civil_time: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_civil_time'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_civil_time',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/time/internal/cctz/include/cctz/civil_time.h',
       'absl/time/internal/cctz/include/cctz/civil_time_detail.h',
@@ -4654,9 +4847,10 @@ local options_doc = {
   },
 
   time_zone: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: ['ARCH', 'TARGET_ARCH'],
-    name: ['absl_time_zone'],
+    name: 'absl_time_zone',
+    pkg_version: pkg_version,
     hdrs: [
       'absl/time/internal/cctz/include/cctz/time_zone.h',
       'absl/time/internal/cctz/include/cctz/zone_info_source.h',
@@ -4672,7 +4866,7 @@ local options_doc = {
       'absl/time/internal/cctz/src/time_zone_posix.cc',
       'absl/time/internal/cctz/src/zone_info_source.cc',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'absl/time/internal/cctz/src/time_zone_fixed.h',
       'absl/time/internal/cctz/src/time_zone_if.h',
       'absl/time/internal/cctz/src/time_zone_impl.h',
@@ -4681,7 +4875,7 @@ local options_doc = {
       'absl/time/internal/cctz/src/time_zone_posix.h',
       'absl/time/internal/cctz/src/tzfile.h',
     ],
-    'private-ldflags':
+    private_ldflags:
       if target_arch == 'arm' || target_arch == 'unknown' then
         ['-latomic'],
     deps: [
@@ -4695,11 +4889,12 @@ local options_doc = {
   // counterparts (Abseil requires C++17), so these are single-header
   // forwarding libraries with no srcs of their own.
   any_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_any'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_any',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/types/any.h'],
     deps: [
       'config',
@@ -4709,11 +4904,12 @@ local options_doc = {
   },
 
   any_span_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_any_span'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_any_span',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/types/any_span.h',
       'absl/types/internal/any_span.h',
@@ -4730,11 +4926,12 @@ local options_doc = {
   },
 
   source_location_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_source_location'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_source_location',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/types/source_location.h'],
     srcs: ['absl/types/source_location.cc'],
     deps: [
@@ -4745,11 +4942,12 @@ local options_doc = {
   },
 
   internal_optional_ref_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_internal_optional_ref'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_internal_optional_ref',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/types/optional_ref.h'],
     deps: [
       'config',
@@ -4762,19 +4960,21 @@ local options_doc = {
   // have their own carrier exception types) — kept so existing consumer
   // code depending on these names by convention still resolves.
   bad_any_cast: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_bad_any_cast'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_bad_any_cast',
+    pkg_version: pkg_version,
+    shared: $BUILD_SHARED,
+    version: version,
   },
 
   optional_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_optional'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_optional',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/types/optional.h'],
     deps: [
       'config',
@@ -4784,19 +4984,21 @@ local options_doc = {
   },
 
   bad_optional_access: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_bad_optional_access'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_bad_optional_access',
+    pkg_version: pkg_version,
+    shared: $BUILD_SHARED,
+    version: version,
   },
 
   variant_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_variant'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_variant',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/types/variant.h'],
     deps: [
       'config',
@@ -4806,19 +5008,21 @@ local options_doc = {
   },
 
   bad_variant_access: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_bad_variant_access'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_bad_variant_access',
+    pkg_version: pkg_version,
+    shared: $BUILD_SHARED,
+    version: version,
   },
 
   span_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_span'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_span',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: [
       'absl/types/span.h',
       'absl/types/internal/span.h',
@@ -4836,11 +5040,12 @@ local options_doc = {
   },
 
   compare_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_compare'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_compare',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/types/compare.h'],
     deps: [
       'config',
@@ -4851,11 +5056,12 @@ local options_doc = {
 
   // ===== absl/utility =====
   utility_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['ABSL_BUILD_SHARED'],
-    name: ['absl_utility'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'absl_utility',
+    shared: $BUILD_SHARED,
+    version: version,
+    pkg_version: pkg_version,
     hdrs: ['absl/utility/utility.h'],
     deps: [
       'config',
