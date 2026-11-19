@@ -1,6 +1,6 @@
 {
   headers: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     hdrs: [
       'simple_encoder.h',
       'simple_decoder.h',

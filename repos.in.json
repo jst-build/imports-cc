@@ -9,12 +9,9 @@
     }
   ],
   "repositories": {
-    "config": {"repository": {"type": "file", "path": "config"}},
-    "targets": {"repository": {"type": "file", "path": "targets"}},
     "rules": {
       "repository": "toolchain",
-      "target_root": "config",
-      "rule_root": "toolchain",
+      "local_target_root": "config",
       "bindings": {"base": "toolchain"}
     },
     "lzma": {
@@ -26,7 +23,7 @@
         "sha512": "b07b45e18615d1946e9d12157af99b54700d757832a638fccab70549574dcd7f28e69e71cc4c0b9c808959f818e79b668a5ccf108429ea0f40b6125bfd55d274",
         "subdir": "xz-5.6.3"
       },
-      "target_root": "targets",
+      "local_target_root": "targets",
       "bindings": {"rules": "rules"}
     }
   }

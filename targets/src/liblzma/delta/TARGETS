@@ -1,6 +1,6 @@
 {
   headers: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     hdrs: [
       'delta_encoder.h',
       'delta_decoder.h',

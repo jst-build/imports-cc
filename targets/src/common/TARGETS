@@ -1,6 +1,6 @@
 {
   headers: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: ['ENABLE_THREADS'],
     hdrs:
       [
@@ -12,7 +12,7 @@
         'tuklib_physmem.c',
         'tuklib_physmem.h',
       ]
-      + if jst.env('ENABLE_THREADS') then
+      + if $ENABLE_THREADS then
         ['tuklib_cpucores.h'],
   },
 }

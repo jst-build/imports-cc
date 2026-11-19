@@ -1,6 +1,6 @@
 {
   headers: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     hdrs: [
       'lz_encoder.h',
       'lz_encoder_hash.h',

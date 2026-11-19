@@ -1,6 +1,6 @@
 {
   headers: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: ['ENABLE_THREADS', 'ENCODERS', 'DECODERS', 'LZIP_DECODER'],
     hdrs:
       [
@@ -11,19 +11,19 @@
         'memcmplen.h',
         'stream_flags_common.h',
       ]
-      + (if jst.env('ENABLE_THREADS') then
+      + (if $ENABLE_THREADS then
            ['outqueue.h'])
-      + (if jst.env('LZIP_DECODER') then
+      + (if $LZIP_DECODER then
            ['lzip_decoder.h']),
     deps:
-      (if jst.env('ENCODERS') then
+      (if $ENCODERS then
          ['encoder_headers'])
-      + (if jst.env('DECODERS') then
+      + (if $DECODERS then
            ['decoder_headers']),
   },
 
   encoder_headers: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     hdrs: [
       'block_buffer_encoder.h',
       'block_encoder.h',
@@ -31,15 +31,15 @@
       'index_encoder.h',
     ],
     deps: [
-      @'//src/liblzma/delta:headers',
-      @'//src/liblzma/lzma:lzma1_headers',
-      @'//src/liblzma/lzma:lzma2_headers',
-      @'//src/liblzma/simple:headers',
+      '//src/liblzma/delta:headers',
+      '//src/liblzma/lzma:lzma1_headers',
+      '//src/liblzma/lzma:lzma2_headers',
+      '//src/liblzma/simple:headers',
     ],
   },
 
   decoder_headers: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: ['LZIP_DECODER'],
     hdrs: [
       'alone_decoder.h',
@@ -49,10 +49,10 @@
       'stream_decoder.h',
     ],
     deps: [
-      @'//src/liblzma/delta:headers',
-      @'//src/liblzma/lzma:lzma1_headers',
-      @'//src/liblzma/lzma:lzma2_headers',
-      @'//src/liblzma/simple:headers',
+      '//src/liblzma/delta:headers',
+      '//src/liblzma/lzma:lzma1_headers',
+      '//src/liblzma/lzma:lzma2_headers',
+      '//src/liblzma/simple:headers',
     ],
   },
 }

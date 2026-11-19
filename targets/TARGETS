@@ -1,21 +1,21 @@
 // Options supported by this project
-local options_doc = {
-  OS: [|||
+local options = [
+  ['OS', |||
     Operating system to build for.
 
     This project itself also reads this value directly: on "windows" it
     adds "-DLZMA_API_STATIC" (required when statically linking liblzma on
-    Windows). Any other value (or leaving it unset) is fine and simply
-    skips that define.
+    Windows), or "-DDLL_EXPORT" for a shared build. Any other value (or
+    leaving it unset) is fine and simply skips that define.
   |||],
-  ARCH: [|||
+  ['ARCH', |||
     The underlying architecture. Used as a default for "TARGET_ARCH" if that
     is not set.
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  TARGET_ARCH: [|||
+  ['TARGET_ARCH', |||
     The architecture for which to build the binary.
 
     This project itself also reads this value directly: on "x86"/"x86_64"
@@ -24,40 +24,52 @@ local options_doc = {
     unset, in which case it defaults from "ARCH") builds without those
     accelerations.
   |||],
-  TOOLCHAIN_CONFIG: [|||
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  CC: ['The C compiler to use.'],
-  CFLAGS: ['The C compiler flags to use.'],
-  ADD_CFLAGS: ['Additional C compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ['Build as position independent code.'],
-  AR: ['The archiver to use.'],
-  ENV: [|||
+  ['CC', 'The C compiler to use.'],
+  ['CFLAGS', 'The C compiler flags to use.'],
+  ['ADD_CFLAGS', 'Additional C compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-  ENABLE_SMALL: ['Boolean. Default value: false. Reduce code size at expense of speed.'],
-  ADDITIONAL_CHECK_TYPES: ['Boolean. Default value: true. Support additional crc64/sha256 checks.'],
-  ENABLE_THREADS: ['Boolean. Default value: true. Support threading.'],
-  ENCODERS: ['Boolean. Default value: true. Include encoder support.'],
-  DECODERS: ['Boolean. Default value: true. Include decoder support.'],
-  LZIP_DECODER: ['Boolean. Default value: true. Support lzip decoder.'],
-};
+  ['ENABLE_SMALL', 'Boolean. Default value: false. Reduce code size at expense of speed.'],
+  ['ADDITIONAL_CHECK_TYPES', 'Boolean. Default value: true. Support additional crc64/sha256 checks.'],
+  ['ENABLE_THREADS', 'Boolean. Default value: true. Support threading.'],
+  ['ENCODERS', 'Boolean. Default value: true. Include encoder support.'],
+  ['DECODERS', 'Boolean. Default value: true. Include decoder support.'],
+  ['LZIP_DECODER', 'Boolean. Default value: true. Support lzip decoder.'],
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false". Like
+    upstream, the shared library only exports the API, but unlike upstream
+    it has no symbol versions (upstream links with
+    "src/liblzma/liblzma_linux.map").
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
 
 {
   // Default target: installs the library and its public headers into a
@@ -65,15 +77,15 @@ local options_doc = {
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs the LZMA library into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Installs the LZMA library into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
   // this project into a single LOCALBASE-shaped tree.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: ['lzma'],
   },
 
@@ -81,9 +93,9 @@ local options_doc = {
   lzma: {
     type: 'export',
     target: 'lzma_configured',
-    doc: ['The LZMA (xz) linkable compression library.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'The LZMA (xz) linkable compression library.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Fills in sane defaults for "OS"/"TARGET_ARCH" (required by
@@ -96,6 +108,7 @@ local options_doc = {
       'ARCH',
       'TARGET_ARCH',
       'ENABLE_SMALL',
+      'ADDITIONAL_CHECK_TYPES',
       'ENABLE_THREADS',
       'ENCODERS',
       'DECODERS',
@@ -116,10 +129,12 @@ local options_doc = {
   },
 
   lzma_unexported: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: [
       'OS',
       'TARGET_ARCH',
+      'TOOLCHAIN_CONFIG',
+      'BUILD_SHARED',
       'ENABLE_SMALL',
       'ADDITIONAL_CHECK_TYPES',
       'ENABLE_THREADS',
@@ -127,31 +142,35 @@ local options_doc = {
       'DECODERS',
       'LZIP_DECODER',
     ],
-    name: ['lzma'],
-    'pkg-name': ['liblzma'],
-    'pure C': ['YES'],
+    name: 'lzma',
+    pkg_name: 'liblzma',
+    shared: $BUILD_SHARED,
+    version: '5.6.3',
+    soversion: '5',
+    pure_C: true,
     cflags:
-      if jst.env('ENABLE_THREADS') then
+      if $ENABLE_THREADS then
         ['-pthread'],
-    'private-cflags':
-      (if jst.env('ENABLE_SMALL') then
+    private_cflags:
+      local config = jst.env('TOOLCHAIN_CONFIG', default={});
+      local family = jst.get('FAMILY', config, default='unknown');
+      (if $ENABLE_SMALL then
          ['-DHAVE_SMALL'])
-      + (if jst.env('ADDITIONAL_CHECK_TYPES') then
+      + (if $ADDITIONAL_CHECK_TYPES then
            [
              '-DHAVE_CHECK_CRC64',
              '-DHAVE_CHECK_SHA256',
            ])
-      + (if jst.env('MATCH_FINDERS', default=true) then
-           [
-             '-DHAVE_MF_HC3',
-             '-DHAVE_MF_HC4',
-             '-DHAVE_MF_BT2',
-             '-DHAVE_MF_BT3',
-             '-DHAVE_MF_BT4',
-           ])
-      + (if jst.env('ENABLE_THREADS') then
+      + [
+        '-DHAVE_MF_HC3',
+        '-DHAVE_MF_HC4',
+        '-DHAVE_MF_BT2',
+        '-DHAVE_MF_BT3',
+        '-DHAVE_MF_BT4',
+      ]
+      + (if $ENABLE_THREADS then
            ['-DMYTHREAD_POSIX'])
-      + (if jst.env('ENCODERS') then
+      + (if $ENCODERS then
            [
              '-DHAVE_ENCODERS',
              '-DHAVE_ENCODER_LZMA1',
@@ -165,7 +184,7 @@ local options_doc = {
              '-DHAVE_ENCODER_SPARC',
              '-DHAVE_ENCODER_DELTA',
            ])
-      + (if jst.env('DECODERS') then
+      + (if $DECODERS then
            [
              '-DHAVE_DECODERS',
              '-DHAVE_DECODER_LZMA1',
@@ -179,7 +198,7 @@ local options_doc = {
              '-DHAVE_DECODER_SPARC',
              '-DHAVE_DECODER_DELTA',
            ])
-      + (if jst.env('LZIP_DECODER') then
+      + (if $LZIP_DECODER then
            ['-DHAVE_LZIP_DECODER'])
       + [
         '-DHAVE_CLOCK_GETTIME',
@@ -188,22 +207,36 @@ local options_doc = {
         '-DTUKLIB_SYMBOL_PREFIX=lzma_',
         '-DHAVE_FUNC_ATTRIBUTE_CONSTRUCTOR',
         '-DHAVE_CPUID_H',
-        '-DHAVE_VISIBILITY=0',
+        // As upstream's CMakeLists.txt: export only the API (LZMA_API) from
+        // a shared library.
+        if $BUILD_SHARED && family != 'msvc'
+        then '-DHAVE_VISIBILITY=1'
+        else '-DHAVE_VISIBILITY=0',
       ]
-      + (if jst.env('TARGET_ARCH') == 'x86' then
+      + (if $BUILD_SHARED && family != 'msvc' then
+           ['-fvisibility=hidden'])
+      + (if $TARGET_ARCH == 'x86' then
            [
              '-DHAVE_IMMINTRIN_H',
              '-DHAVE__MM_MOVEMASK_EPI8',
            ]
-         else if jst.env('TARGET_ARCH') == 'x86_64' then
+         else if $TARGET_ARCH == 'x86_64' then
            [
              '-DHAVE_IMMINTRIN_H',
              '-DHAVE__MM_MOVEMASK_EPI8',
              '-DHAVE_USABLE_CLMUL',
            ])
-      + (if jst.env('OS') == 'windows' then
-           ['-DLZMA_API_STATIC']),
-    hdrs: [@'//src/liblzma/api:public_headers'],
+      // The tuklib_physmem/tuklib_cpucores methods upstream's CMake detects on
+      // Linux (cmake/tuklib_physmem.cmake, cmake/tuklib_cpucores.cmake).
+      + (if $OS == 'linux' then
+           ['-DTUKLIB_PHYSMEM_SYSCONF']
+           + if $ENABLE_THREADS then
+             ['-DTUKLIB_CPUCORES_SCHED_GETAFFINITY'])
+      + (if $OS == 'windows' then
+           if $BUILD_SHARED
+           then ['-DDLL_EXPORT']
+           else ['-DLZMA_API_STATIC']),
+    hdrs: ['//src/liblzma/api:public_headers'],
     srcs:
       [
         'src/liblzma/check/check.c',
@@ -216,26 +249,34 @@ local options_doc = {
         'src/liblzma/common/stream_flags_common.c',
         'src/liblzma/common/string_conversion.c',
         'src/liblzma/common/vli_size.c',
+        // Defines lzma_tuklib_physmem, used by hardware_physmem.c.
+        'src/common/tuklib_physmem.c',
       ]
-      + (if jst.env('ENABLE_SMALL') then
+      + (if $ENABLE_SMALL then
            ['src/liblzma/check/crc32_small.c']
          else
-           @'//src/liblzma/check/crc32_fast.c:src/liblzma/check/crc32_table.c')
-      + (if jst.env('ADDITIONAL_CHECK_TYPES') then
+           [
+             'src/liblzma/check/crc32_fast.c',
+             'src/liblzma/check/crc32_table.c',
+           ])
+      + (if $ADDITIONAL_CHECK_TYPES then
 
-           if jst.env('ENABLE_SMALL') then
+           if $ENABLE_SMALL then
              ['src/liblzma/check/crc64_small.c']
            else
-             @'//src/liblzma/check/crc64_fast.c:src/liblzma/check/crc64_table.c')
-      + (if jst.env('ADDITIONAL_CHECK_TYPES') then
+             [
+               'src/liblzma/check/crc64_fast.c',
+               'src/liblzma/check/crc64_table.c',
+             ])
+      + (if $ADDITIONAL_CHECK_TYPES then
            ['src/liblzma/check/sha256.c'])
-      + (if jst.env('ENABLE_THREADS') then
+      + (if $ENABLE_THREADS then
            [
              'src/common/tuklib_cpucores.c',
              'src/liblzma/common/hardware_cputhreads.c',
              'src/liblzma/common/outqueue.c',
            ])
-      + (if jst.env('ENCODERS') then
+      + (if $ENCODERS then
            [
              'src/liblzma/common/alone_encoder.c',
              'src/liblzma/common/block_buffer_encoder.c',
@@ -253,7 +294,7 @@ local options_doc = {
              'src/liblzma/common/stream_flags_encoder.c',
              'src/liblzma/common/vli_encoder.c',
            ]
-           + (if jst.env('ENABLE_THREADS') then
+           + (if $ENABLE_THREADS then
                 ['src/liblzma/common/stream_encoder_mt.c'])
            + [
              'src/liblzma/simple/simple_encoder.c',
@@ -267,9 +308,9 @@ local options_doc = {
              'src/liblzma/delta/delta_encoder.c',
              'extra_sources',
            ]
-           + (if !jst.env('ENABLE_SMALL') then
+           + (if !$ENABLE_SMALL then
                 ['src/liblzma/lzma/fastpos_table.c']))
-      + (if jst.env('DECODERS') then
+      + (if $DECODERS then
            [
              'src/liblzma/common/alone_decoder.c',
              'src/liblzma/common/auto_decoder.c',
@@ -288,7 +329,7 @@ local options_doc = {
              'src/liblzma/common/stream_flags_decoder.c',
              'src/liblzma/common/vli_decoder.c',
            ]
-           + (if jst.env('ENABLE_THREADS') then
+           + (if $ENABLE_THREADS then
                 ['src/liblzma/common/stream_decoder_mt.c'])
            + [
              'src/liblzma/simple/simple_decoder.c',
@@ -298,12 +339,12 @@ local options_doc = {
              'src/liblzma/delta/delta_decoder.c',
              'extra_sources',
            ])
-      + (if jst.env('LZIP_DECODER') then
+      + (if $LZIP_DECODER then
            ['src/liblzma/common/lzip_decoder.c']),
-    'private-deps': [
-      @'//src/common:headers',
-      @'//src/liblzma/check:headers',
-      @'//src/liblzma/common:headers',
+    private_deps: [
+      '//src/common:headers',
+      '//src/liblzma/check:headers',
+      '//src/liblzma/common:headers',
     ],
   },
 
