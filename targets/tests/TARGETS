@@ -3,10 +3,10 @@
   // its own version. Local-only (no network I/O): a real SSH2 handshake
   // isn't reproducible inside a hermetic build sandbox.
   smoke_test: {
-    type: @'rules//shell/test:script',
-    name: ['smoke_test'],
-    test: ['smoke_test_script'],
-    deps: [@'./:smoke_test_unexported'],
+    type: '@rules//shell/test:script',
+    name: 'smoke_test',
+    test: 'smoke_test_script',
+    deps: ['./:smoke_test_unexported'],
   },
 
   smoke_test_script: {
@@ -18,16 +18,16 @@
     |||,
   },
 
-  // Deliberately *not* "'pure C': ['YES']": against a bundled BoringSSL
+  // Deliberately *not* "pure_C: true": against a bundled BoringSSL
   // build, "crypto" is implemented in C++ and a pure-C final binary
   // fails to link (undefined vtable/typeinfo references). Compiling this
   // test as C++ pulls in the C++ runtime automatically. Harmless against
   // the default system OpenSSL build.
   smoke_test_unexported: {
-    type: @'rules//CC:binary',
-    name: ['libssh2_smoke_test'],
-    srcs: [@'./:smoke_test_c'],
-    'private-deps': [@'//:libssh2'],
+    type: '@rules//cc:binary',
+    name: 'libssh2_smoke_test',
+    srcs: ['./:smoke_test_c'],
+    private_deps: ['//:libssh2'],
   },
 
   smoke_test_c: {
@@ -70,10 +70,10 @@
   // absent by default, a real RSA hostkey algorithm and "aes256-ctr"
   // present.
   algorithms_test: {
-    type: @'rules//shell/test:script',
-    name: ['algorithms_test'],
-    test: ['algorithms_test_script'],
-    deps: [@'./:algorithms_test_unexported'],
+    type: '@rules//shell/test:script',
+    name: 'algorithms_test',
+    test: 'algorithms_test_script',
+    deps: ['./:algorithms_test_unexported'],
   },
 
   algorithms_test_script: {
@@ -86,12 +86,12 @@
   },
 
   // See "smoke_test_unexported" above for why this is deliberately not
-  // "'pure C': ['YES']".
+  // "pure_C: true".
   algorithms_test_unexported: {
-    type: @'rules//CC:binary',
-    name: ['libssh2_algorithms_test'],
-    srcs: [@'./:algorithms_test_c'],
-    'private-deps': [@'//:libssh2'],
+    type: '@rules//cc:binary',
+    name: 'libssh2_algorithms_test',
+    srcs: ['./:algorithms_test_c'],
+    private_deps: ['//:libssh2'],
   },
 
   algorithms_test_c: {
@@ -181,10 +181,10 @@
   // Exercises the local known_hosts API: parse an OpenSSH-format line,
   // look it up, write it back out.
   knownhost_test: {
-    type: @'rules//shell/test:script',
-    name: ['knownhost_test'],
-    test: ['knownhost_test_script'],
-    deps: [@'./:knownhost_test_unexported'],
+    type: '@rules//shell/test:script',
+    name: 'knownhost_test',
+    test: 'knownhost_test_script',
+    deps: ['./:knownhost_test_unexported'],
   },
 
   knownhost_test_script: {
@@ -197,12 +197,12 @@
   },
 
   // See "smoke_test_unexported" above for why this is deliberately not
-  // "'pure C': ['YES']".
+  // "pure_C: true".
   knownhost_test_unexported: {
-    type: @'rules//CC:binary',
-    name: ['libssh2_knownhost_test'],
-    srcs: [@'./:knownhost_test_c'],
-    'private-deps': [@'//:libssh2'],
+    type: '@rules//cc:binary',
+    name: 'libssh2_knownhost_test',
+    srcs: ['./:knownhost_test_c'],
+    private_deps: ['//:libssh2'],
   },
 
   knownhost_test_c: {

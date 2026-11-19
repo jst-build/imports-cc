@@ -9,18 +9,19 @@
     {
       "source": "git", "branch": "zlib/v1.3.1",
       "url": "https://github.com/jst-build/imports-cc.git",
-      "repos": [{"alias": "zlib", "map": {"toolchain": "toolchain"}}]
+      "repos": [{"alias": "zlib", "remap": {"toolchain": "toolchain"}}]
     },
     {
       "source": "git", "branch": "boringssl/v0.20260803.0",
       "url": "https://github.com/jst-build/imports-cc.git",
-      "repos": [{"alias": "ssl", "map": {"toolchain": "toolchain"}}]
+      "repos": [{"alias": "ssl", "remap": {"toolchain": "toolchain"}}]
     },
     {
       "source": "file", "path": ".",
       "repos": [{
         "alias": "libssh2",
-        "map": {"toolchain": "toolchain", "zlib": "zlib", "ssl": "ssl"}
+        "remap": {"toolchain": "toolchain"},
+        "rebind": {"ssl": "ssl", "zlib": "zlib"}
       }]
     }
   ]

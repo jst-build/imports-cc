@@ -17,7 +17,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/rules-cc",
         "branch": "master",
-        "commit": "9279f494cf11696d4ad28ad33480e1edfafb92c2",
+        "commit": "889fdd1f0d055589671cedb5b7694a35ad45e60c",
         "subdir": "rules"
       }
     },
@@ -26,7 +26,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/toolchains-cc.git",
         "branch": "system",
-        "commit": "c6ab89cb0f54ecf9dc7e7e37384466e81e9b09b4",
+        "commit": "5322682e189fa9344d1f83281fb53c850ca73af7",
         "subdir": "targets"
       }
     },
@@ -49,7 +49,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "zlib/v1.3.1",
-        "commit": "bed9d827862863261b547d6ae45bfb4079102e4f",
+        "commit": "3352985a4a74c02f7498e72e297309cddd792ad8",
         "subdir": "targets"
       }
     },
@@ -70,7 +70,6 @@
     "ssl/rules": {
       "repository": "toolchain",
       "target_root": "ssl/config",
-      "rule_root": "toolchain",
       "bindings": {
         "base": "toolchain"
       }
@@ -80,7 +79,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "boringssl/v0.20260803.0",
-        "commit": "11cd6b9d74ca3e8fbf5a981380a7ad41e26285e5",
+        "commit": "70d46f21c6c31a72ab6532565edde96e51637e1f",
         "subdir": "config"
       }
     },
@@ -89,7 +88,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "boringssl/v0.20260803.0",
-        "commit": "11cd6b9d74ca3e8fbf5a981380a7ad41e26285e5",
+        "commit": "70d46f21c6c31a72ab6532565edde96e51637e1f",
         "subdir": "targets"
       }
     },
@@ -105,14 +104,13 @@
       "target_root": "libssh2/targets",
       "bindings": {
         "rules": "libssh2/rules",
-        "zlib": "zlib",
-        "ssl": "ssl"
+        "ssl": "ssl",
+        "zlib": "zlib"
       }
     },
     "libssh2/rules": {
       "repository": "toolchain",
       "target_root": "libssh2/config",
-      "rule_root": "toolchain",
       "bindings": {
         "base": "toolchain"
       }

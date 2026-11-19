@@ -1,6 +1,6 @@
 {
   sources: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'agent.c',
       'bcrypt_pbkdf.c',
@@ -39,7 +39,7 @@
   // bcrypt_pbkdf.c), and "agent_win.c" (unconditionally #include-d by
   // agent.c, internally guarded on "_WIN32", a no-op here).
   headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'chacha.h',
       'channel.h',
@@ -67,7 +67,7 @@
 
   // "libssh2_setup.h" only auto-detects platform capabilities when
   // "HAVE_CONFIG_H" is defined and a real "libssh2_config.h" exists.
-  // Generated via real compile-time probes ("CC/auto:config"), not
+  // Generated via real compile-time probes ("cc/auto:config"), not
   // hardcoded assumptions. Mirrors upstream's own macro list; skips the
   // Windows/BSD-only ones and HAVE_EXPLICIT_MEMSET/HAVE_MEMSET_S (both
   // have a fallback chain, so probing HAVE_EXPLICIT_BZERO is enough).
@@ -100,8 +100,8 @@
   },
 
   libssh2_config_h_gen: {
-    type: @'rules//CC/auto:config',
-    name: ['libssh2_config.h'],
+    type: '@rules//cc/auto:config',
+    name: 'libssh2_config.h',
     guard: ['LIBSSH2_CONFIG_H'],
   },
 }

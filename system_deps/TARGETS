@@ -1,0 +1,49 @@
+// System libraries this project depends on, looked up via pkg-config: zlib
+// (bound as "zlib") and OpenSSL's libcrypto (bound as "ssl"). Rebind these
+// bindings to build against bundled versions instead (see bundled.in.json).
+
+// Options supported by this project
+local options = [
+  ['ENV', |||
+    Map from strings to strings. The build environment to be used for
+    build actions. Typically used to include an unusual value of PATH.
+  |||],
+  ['LOCALBASE', |||
+    Use this localbase for building against system libs (e.g. "/usr").
+  |||],
+  ['PKG_CONFIG_ARGS', |||
+    Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
+
+{
+  crypto: {
+    type: 'export',
+    target: 'crypto_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  zlib: {
+    type: 'export',
+    target: 'zlib_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  crypto_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'libcrypto',
+  },
+
+  zlib_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'zlib',
+  },
+}

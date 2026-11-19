@@ -1,6 +1,6 @@
 {
   public_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'libssh2.h',
       'libssh2_publickey.h',
