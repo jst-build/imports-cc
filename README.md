@@ -12,13 +12,13 @@ jst install -o .local
 
 For a local installation with bundled dependencies, run:
 ```
-jst -C bundled.json install -o .local
+jst install -C bundled.json -o .local
 ```
 
 ## How to import this Repository
 
 To import `protobuf` to your repository, add the following code to the
-*imports section* of your `repos.in.json` and run `jst-lock` to generate the
+*imports section* of your `repos.in.json` and run `jst lock` to generate the
 final repository lock-file
 
 ```jsonc
@@ -37,7 +37,7 @@ final repository lock-file
 
 The provided targets are either producing an installation directory
 (`{bin,lib,include}`) or a build dependency target, to be consumed via the
-`deps` field of `//CC:binary` and `//CC:library` rules.
+`deps` field of `//cc:binary` and `//cc:library` rules.
 
 Available targets are:
 
@@ -58,7 +58,7 @@ Available targets are:
 | `HOST_ARCH` | The architecture on which the build actions are carried out. |
 | `TARGET_ARCH` | The architecture for which to build the binary. |
 | `TOOLCHAIN_CONFIG` | The toolchain configuration. Use field `FAMILY` to specify the compiler family. |
-| `DEBUG` | Map enabling and configuring the debug version. Specify a map that is logically true (e.g., non-null, non-empty map) to enable debug mode. |
+| `DEBUG` | Either `true` to build the debug version, or a map enabling and configuring the debug version. |
 | `CC` | The C compiler to use. |
 | `CFLAGS` | The C compiler flags to use. |
 | `ADD_CFLAGS` | Additional C compiler flags. |
@@ -66,30 +66,38 @@ Available targets are:
 | `CXXFLAGS` | The C++ compiler flags to use. |
 | `ADD_CXXFLAGS` | Additional C++ compiler flags. |
 | `ADD_LDFLAGS` | Additional linker flags. |
+| `BUILD_POSITION_INDEPENDENT` | Build as position independent code. |
 | `AR` | The archiver to use. |
 | `ENV` | Map from strings to strings. The build environment to be used for build actions. Typically used to include an unusual value of `PATH`. |
 | `LOCALBASE` | Use this localbase for building against system libs (e.g., `"/usr"`). |
 | `PKG_CONFIG_ARGS` | Additional `pkg-config` arguments (e.g. `"--define-prefix"` or `"--static"`) |
-| `PROTOBUF_BUILD_SHARED` | Boolean. Build shared (`*.so`) libraries instead of static (`*.a`) ones. Default `false`. |
+| `BUILD_SHARED` | Boolean. Build all libraries as shared libraries. Default `false`. |
 
 > This list is generated — run `jst describe` for the always-current,
 > authoritative version.
 
-> **Example:** Build as shared libraries instead of the static default:
+> **Example:** Build all libraries as shared libraries:
 > ```sh
-> jst install -D'{"PROTOBUF_BUILD_SHARED": true}' -o .local
+> jst install -o .local -DBUILD_SHARED
 > ```
 
 ## Repository Remapping
 
-This repository can be imported with its dependencies remapped:
+This repository can be imported with its toolchain remapped and its
+dependencies rebound:
 
-- `toolchain`: The toolchain used to build protobuf. (default: [system
-  toolchain](https://github.com/jst-build/toolchains-cc/blob/system/README.md))
-- `zlib`: The zlib dependency.
-- `absl`: The Abseil dependency.
+- `toolchain` (remap): The toolchain used to build protobuf. (default:
+  [system toolchain](https://github.com/jst-build/toolchains-cc/blob/system/README.md))
+- `zlib` (rebind): The zlib dependency. (default: system zlib, via
+  pkg-config)
+- `absl` (rebind): The Abseil dependency. (default: system Abseil, via
+  pkg-config)
 
-> Note that if you remap the dependencies with libraries built from source, it
+The dependencies are bindings of the `protobuf` repository itself, all bound
+to the local `system_deps` repository by default. Use `"rebind"` to point them
+at other, already imported repositories.
+
+> Note that if you rebind the dependencies to libraries built from source, it
 > is recommended to build them with the same toolchain (see [bundled.in.json](./bundled.in.json)).
 
 **Example:** Import with a different toolchain and zlib dependency:
@@ -99,10 +107,8 @@ This repository can be imported with its dependencies remapped:
   { // ...
     "repos": [{
       "alias": "protobuf",
-      "map": {
-        "toolchain": "my-custom-toolchain",
-        "zlib": "my-zlib-built-with-mycustom-toolchain"
-      }
+      "remap": {"toolchain": "my-custom-toolchain"},
+      "rebind": {"zlib": "my-zlib-built-with-mycustom-toolchain"}
     }]
   }
   // ...

@@ -1,35 +1,31 @@
-// Shared/static selection and shared-object soversion. Mirrors upstream's
-// own "protobuf_VERSION" ("35.1.0"), used verbatim as the CMake VERSION
-// property on both "utf8_range" and "utf8_validity" in this same tree's
-// own CMakeLists.txt.
-local is_shared = if $'PROTOBUF_BUILD_SHARED' then ['yes'];
-local soversion = ['35', '1', '0'];
+// Library version shared with other TARGETS files of this project.
+local version = (import '//version.jst').version;
 
 {
   utf8_range: {
-    type: @'rules//CC:library',
-    arguments_config: ['PROTOBUF_BUILD_SHARED'],
-    name: ['utf8_range'],
-    shared: is_shared,
-    soversion: soversion,
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'utf8_range',
+    shared: $BUILD_SHARED,
+    version: version,
     hdrs: ['utf8_range.h'],
     srcs: ['utf8_range.c'],
-    'private-hdrs': [
+    private_hdrs: [
       'utf8_range_sse.inc',
       'utf8_range_neon.inc',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   // Header-only since v35.1: IsStructurallyValid/SpanStructurallyValid are
   // now inline wrappers around utf8_range_IsValid/utf8_range_ValidPrefix.
   utf8_validity: {
-    type: @'rules//CC:library',
-    name: ['protobuf_utf8_validity'],
+    type: '@rules//cc:library',
+    name: 'protobuf_utf8_validity',
     hdrs: ['utf8_validity.h'],
     deps: [
-      @'//:utf8_range',
-      @'absl//:strings',
+      '//:utf8_range',
+      '@absl//:strings',
     ],
   },
 }

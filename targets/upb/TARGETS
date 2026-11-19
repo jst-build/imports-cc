@@ -3,7 +3,7 @@
   // consumer can resolve "#include \"upb/...\"" absolute-style paths (upb's
   // own convention throughout).
   upb_hdrs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'base/descriptor_constants.h',
       'base/error_handler.h',
@@ -139,7 +139,7 @@
       'wire/types.h',
       'wire/writer.h',
     ],
-    stage: ['upb'],
+    stage: 'upb',
   },
 
   // upb (https://github.com/protocolbuffers/protobuf/tree/main/upb): a
@@ -147,15 +147,15 @@
   // generator (compiler/rust/upb_helpers.cc) and by upb_generator's own
   // support code (both compiled directly into "libprotoc").
   upb: {
-    type: @'rules//CC:library',
-    name: ['upb'],
-    'pure C': ['yes'],
+    type: '@rules//cc:library',
+    name: 'upb',
+    pure_C: true,
     hdrs: [
       'upb_hdrs',
-      @'./reflection/cmake:bootstrap_hdrs',
+      './reflection/cmake:bootstrap_hdrs',
     ],
     srcs: [
-      @'./reflection/cmake:bootstrap_srcs',
+      './reflection/cmake:bootstrap_srcs',
       'base/status.c',
       'hash/common.c',
       'json/decode.c',
@@ -220,6 +220,6 @@
       'wire/internal/decoder.c',
       'wire/reader.c',
     ],
-    deps: [@'//:utf8_range'],
+    deps: ['//:utf8_range'],
   },
 }

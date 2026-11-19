@@ -17,7 +17,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/rules-cc",
         "branch": "master",
-        "commit": "9279f494cf11696d4ad28ad33480e1edfafb92c2",
+        "commit": "889fdd1f0d055589671cedb5b7694a35ad45e60c",
         "subdir": "rules"
       }
     },
@@ -26,7 +26,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/toolchains-cc.git",
         "branch": "system",
-        "commit": "c6ab89cb0f54ecf9dc7e7e37384466e81e9b09b4",
+        "commit": "5322682e189fa9344d1f83281fb53c850ca73af7",
         "subdir": "targets"
       }
     },
@@ -50,14 +50,13 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "absl/v20260526.0",
-        "commit": "e74dbbb72f2ef384bc453e552bd8900fd58dbdea",
+        "commit": "02a3ee3a9111945a7d70ed6ada31fc5ff318b9f1",
         "subdir": "patches"
       }
     },
     "absl/rules": {
       "repository": "toolchain",
       "target_root": "absl/config",
-      "rule_root": "toolchain",
       "bindings": {
         "base": "toolchain"
       }
@@ -67,7 +66,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "absl/v20260526.0",
-        "commit": "e74dbbb72f2ef384bc453e552bd8900fd58dbdea",
+        "commit": "02a3ee3a9111945a7d70ed6ada31fc5ff318b9f1",
         "subdir": "config"
       }
     },
@@ -76,7 +75,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "absl/v20260526.0",
-        "commit": "e74dbbb72f2ef384bc453e552bd8900fd58dbdea",
+        "commit": "02a3ee3a9111945a7d70ed6ada31fc5ff318b9f1",
         "subdir": "targets"
       }
     },
@@ -99,7 +98,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "zlib/v1.3.1",
-        "commit": "bed9d827862863261b547d6ae45bfb4079102e4f",
+        "commit": "3352985a4a74c02f7498e72e297309cddd792ad8",
         "subdir": "targets"
       }
     },
@@ -115,14 +114,13 @@
       "target_root": "protobuf/targets",
       "bindings": {
         "rules": "protobuf/rules",
-        "zlib": "zlib",
-        "absl": "absl"
+        "absl": "absl",
+        "zlib": "zlib"
       }
     },
     "protobuf/rules": {
       "repository": "toolchain",
       "target_root": "protobuf/config",
-      "rule_root": "toolchain",
       "bindings": {
         "base": "toolchain"
       }

@@ -6,27 +6,16 @@
       "branch": "system",
       "url": "https://github.com/jst-build/toolchains-cc.git",
       "repos": [{"alias": "toolchain"}]
-    },
-    {
-      "source": "git",
-      "branch": "absl/system",
-      "url": "https://github.com/jst-build/imports-cc.git",
-      "repos": [{"alias": "absl"}]
-    },
-    {
-      "source": "git",
-      "branch": "zlib/system",
-      "url": "https://github.com/jst-build/imports-cc.git",
-      "repos": [{"alias": "zlib"}]
     }
   ],
   "repositories": {
-    "config": {"repository": {"type": "file", "path": "config"}},
-    "targets": {"repository": {"type": "file", "path": "targets"}},
+    "system_deps": {
+      "repository": {"type": "file", "path": "system_deps"},
+      "bindings": {"rules": "toolchain"}
+    },
     "rules": {
       "repository": "toolchain",
-      "target_root": "config",
-      "rule_root": "toolchain",
+      "local_target_root": "config",
       "bindings": {"base": "toolchain"}
     },
     "protobuf": {
@@ -38,8 +27,12 @@
         "sha512": "3cf3bd6cf7789fe65b57f3062ca3eebcf1660fbabe2c8c8504382052cb47f3a2b9ea146579a0fde58edacb53fa8c6f9eee3efee4250c9facc872e6cb0755568e",
         "subdir": "protobuf-35.1"
       },
-      "target_root": "targets",
-      "bindings": {"rules": "rules", "zlib": "zlib", "absl": "absl"}
+      "local_target_root": "targets",
+      "bindings": {
+        "rules": "rules",
+        "absl": "system_deps",
+        "zlib": "system_deps"
+      }
     }
   }
 }

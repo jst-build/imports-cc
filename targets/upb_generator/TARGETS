@@ -1,6 +1,6 @@
 {
   names_srcs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'common.cc',
       'common/names.cc',
@@ -9,11 +9,11 @@
       'minitable/names_internal.cc',
       'plugin.cc',
     ],
-    stage: ['upb_generator'],
+    stage: 'upb_generator',
   },
 
   names_hdrs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'common.h',
       'common/names.h',
@@ -23,6 +23,6 @@
       'plugin.h',
       'plugin_bootstrap.h',
     ],
-    stage: ['upb_generator'],
+    stage: 'upb_generator',
   },
 }
