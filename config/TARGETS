@@ -1,14 +1,14 @@
-local os = jst.env('OS', default='linux');
-local toolchain_config = jst.env('TOOLCHAIN_CONFIG', default={});
-local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
-
 {
-  defaults: {
-    type: @'//CC:defaults',
+  // C/C++ options: project-wide flags on top of the toolchain's options
+  cc_opts: {
+    type: '//cc:options',
     arguments_config: ['TOOLCHAIN_CONFIG', 'OS'],
-    base: [@'base//CC:defaults'],
-    ADD_CFLAGS:
-      if compiler_family == 'msvc' then
+    base: '@base//:cc_opts',
+    add_cflags:
+      local os = jst.env('OS', default='linux');
+      local config = jst.env('TOOLCHAIN_CONFIG', default={});
+      local family = jst.get('FAMILY', config, default='unknown');
+      if family == 'msvc' then
         [
           '-D_SCL_SECURE_NO_WARNINGS',
           '-D_CRT_SECURE_NO_DEPRECATE',
@@ -35,7 +35,7 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
              '-D__EXTENSIONS__',
              '-D_POSIX_PTHREAD_SEMANTICS',
            ])
-        + (if compiler_family == 'clang' then
+        + (if family == 'clang' then
              [
                '-Wdocumentation',
                '-Wno-documentation-deprecated-sync',
@@ -43,7 +43,7 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
                '-Wno-unused-but-set-parameter',
                '-Wno-single-bit-bitfield-constant-conversion',
              ]
-           else if (compiler_family == 'gnu') then
+           else if (family == 'gnu') then
              ['-Wno-dangling-pointer'])
         + [
           '-Wno-missing-field-initializers',
@@ -64,5 +64,11 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
           '-Wno-array-parameter',
           '-Wno-unknown-warning-option',
         ],
+  },
+
+  // further options needed by the rules used here, taken from the toolchain
+  sh_opts: {
+    type: '//shell:options',
+    base: '@base//:sh_opts',
   },
 }

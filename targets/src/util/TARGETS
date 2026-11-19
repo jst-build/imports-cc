@@ -1,6 +1,6 @@
 {
   util_private_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'alloc.h',
       'array.h',
@@ -66,41 +66,41 @@
       'win32/w32_leakcheck.h',
       'win32/w32_util.h',
       'win32/win32-compat.h',
-      @'//include:git2_public_headers',
+      '//include:git2_public_headers',
       'git2_features.h',
-      @'//deps/xdiff:hdrs',
+      '//deps/xdiff:hdrs',
     ],
   },
 
   util_os_unix: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: ['OS', 'USE_THREADS'],
-    name: ['util_os_unix'],
-    'pure C': ['yes'],
+    name: 'util_os_unix',
+    pure_C: true,
     srcs: [
       'unix/map.c',
       'unix/realpath.c',
     ],
-    'private-hdrs': ['util_private_headers'],
-    'private-ldflags':
-      (if jst.env('USE_THREADS') then
+    private_hdrs: ['util_private_headers'],
+    private_ldflags:
+      (if $USE_THREADS then
          [
            '-pthread',
            '-Wl,--whole-archive,-lpthread,--no-whole-archive',
          ])
-      + (if jst.env('OS') == 'solaris' || jst.env('OS') == 'sunos' then
+      + (if $OS == 'solaris' || $OS == 'sunos' then
            [
              '-lsocket',
              '-lnsl',
            ]
-         else if jst.env('OS') == 'haiku' then
+         else if $OS == 'haiku' then
            ['-lnetwork']),
   },
 
   util_os_win32: {
-    type: @'rules//CC:library',
-    name: ['util_os_win32'],
-    'pure C': ['yes'],
+    type: '@rules//cc:library',
+    name: 'util_os_win32',
+    pure_C: true,
     srcs: [
       'win32/dir.c',
       'win32/error.c',
@@ -114,15 +114,15 @@
       'win32/w32_leakcheck.c',
       'win32/w32_util.c',
     ],
-    'private-hdrs': ['util_private_headers'],
-    'private-ldflags': ['-lws2_32'],
+    private_hdrs: ['util_private_headers'],
+    private_ldflags: ['-lws2_32'],
   },
 
   util_hash_collision_detection: {
-    type: @'rules//CC:library',
-    name: ['util_hash_collision_detection'],
-    'pure C': ['yes'],
-    'private-defines': [
+    type: '@rules//cc:library',
+    name: 'util_hash_collision_detection',
+    pure_C: true,
+    private_defines: [
       'SHA1DC_NO_STANDARD_INCLUDES=1',
       'SHA1DC_CUSTOM_INCLUDE_SHA1_C="git2_util.h"',
       'SHA1DC_CUSTOM_INCLUDE_UBC_CHECK_C="git2_util.h"',
@@ -132,240 +132,191 @@
       'hash/sha1dc/sha1.c',
       'hash/sha1dc/ubc_check.c',
     ],
-    'private-hdrs': ['util_private_headers'],
+    private_hdrs: ['util_private_headers'],
   },
 
   util_hash_openssl: {
-    type: @'rules//CC:library',
-    arguments_config: ['USE_SYSTEM_LIBS'],
-    name: ['util_hash_openssl'],
-    'pure C': ['yes'],
+    type: '@rules//cc:library',
+    name: 'util_hash_openssl',
+    pure_C: true,
     srcs: ['hash/openssl.c'],
-    'private-hdrs': ['util_private_headers'],
-    'private-ldflags':
-      if jst.env('USE_SYSTEM_LIBS') then
-        ['-lssl'],
-    deps:
-      if !jst.env('USE_SYSTEM_LIBS') then
-        [@'ssl//:crypto'],
+    private_hdrs: ['util_private_headers'],
+    deps: ['@ssl//:crypto'],
   },
 
   util_hash_common_crypto: {
-    type: @'rules//CC:library',
-    arguments_config: ['USE_SYSTEM_LIBS'],
-    name: ['util_hash_common_crypto'],
-    'pure C': ['yes'],
+    type: '@rules//cc:library',
+    name: 'util_hash_common_crypto',
+    pure_C: true,
     srcs: ['hash/common_crypto.c'],
-    'private-hdrs': ['util_private_headers'],
-    'private-ldflags':
-      if jst.env('USE_SYSTEM_LIBS') then
-        ['-lcommon_crypto'],
-    deps:
-      if !jst.env('USE_SYSTEM_LIBS') then
-        [@'common_crypto//:crypto'],
+    private_hdrs: ['util_private_headers'],
+    // CommonCrypto is part of libSystem on macOS, nothing extra to link
   },
 
   util_hash_mbedtls: {
-    type: @'rules//CC:library',
-    arguments_config: ['USE_SYSTEM_LIBS'],
-    name: ['util_hash_mbedtls'],
-    'pure C': ['yes'],
+    type: '@rules//cc:library',
+    name: 'util_hash_mbedtls',
+    pure_C: true,
     srcs: ['hash/mbedtls.c'],
-    'private-hdrs': ['util_private_headers'],
-    'private-ldflags':
-      if jst.env('USE_SYSTEM_LIBS') then
-        ['-lmbedtls'],
-    deps:
-      if !jst.env('USE_SYSTEM_LIBS') then
-        [@'mbedtls//:crypto'],
+    private_hdrs: ['util_private_headers'],
+    deps: ['@mbedtls//:crypto'],
   },
 
   util_hash_win32: {
-    type: @'rules//CC:library',
-    name: ['util_hash_win32'],
-    'pure C': ['yes'],
+    type: '@rules//cc:library',
+    name: 'util_hash_win32',
+    pure_C: true,
     srcs: ['hash/win32.c'],
-    'private-hdrs': ['util_private_headers'],
+    private_hdrs: ['util_private_headers'],
   },
 
   util_hash_builtin: {
-    type: @'rules//CC:library',
-    name: ['util_hash_builtin'],
-    'pure C': ['yes'],
+    type: '@rules//cc:library',
+    name: 'util_hash_builtin',
+    pure_C: true,
     srcs: [
       'hash/builtin.c',
       'hash/rfc6234/sha224-256.c',
     ],
-    'private-hdrs': ['util_private_headers'],
+    private_hdrs: ['util_private_headers'],
   },
 
   util_os: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: ['OS'],
-    deps:
-      if jst.env('OS') == 'windows' then
+    name: 'utils_os',
+    components:
+      if $OS == 'windows' then
         ['util_os_win32']
       else
         ['util_os_unix'],
   },
 
   util_sha1: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: ['USE_SHA1'],
-    deps:
-      if jst.env('USE_SHA1') == 'CollisionDetection' then
+    name: 'utils_sha1',
+    components:
+      if $USE_SHA1 == 'CollisionDetection' then
         ['util_hash_collision_detection']
-      else if jst.env('USE_SHA1') == 'OpenSSL' then
+      else if $USE_SHA1 == 'OpenSSL' then
         ['util_hash_openssl']
-      else if jst.env('USE_SHA1') == 'CommonCrypto' then
+      else if $USE_SHA1 == 'CommonCrypto' then
         ['util_hash_common_crypto']
-      else if jst.env('USE_SHA1') == 'mbedTLS' then
+      else if $USE_SHA1 == 'mbedTLS' then
         ['util_hash_mbedtls']
-      else if jst.env('USE_SHA1') == 'Win32' then
+      else if $USE_SHA1 == 'Win32' then
         ['util_hash_win32']
-      else if jst.env('USE_SHA1') == 'Generic' then
+      else if $USE_SHA1 == 'Generic' then
         ['util_hash_generic']
       else
         jst.fail('Asked for unknown SHA1 backend in `USE_SHA1`'),
   },
 
   util_sha256: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: ['USE_SHA256'],
-    deps:
-      if jst.env('USE_SHA256') == 'Builtin' then
+    name: 'utils_sha256',
+    components:
+      if $USE_SHA256 == 'Builtin' then
         ['util_hash_builtin']
-      else if jst.env('USE_SHA256') == 'OpenSSL' then
+      else if $USE_SHA256 == 'OpenSSL' then
         ['util_hash_openssl']
-      else if jst.env('USE_SHA256') == 'CommonCrypto' then
+      else if $USE_SHA256 == 'CommonCrypto' then
         ['util_hash_common_crypto']
-      else if jst.env('USE_SHA256') == 'mbedTLS' then
+      else if $USE_SHA256 == 'mbedTLS' then
         ['util_hash_mbedtls']
-      else if jst.env('USE_SHA256') == 'Win32' then
+      else if $USE_SHA256 == 'Win32' then
         ['util_hash_win32']
       else
         jst.fail('Asked for unknown SHA256 backend in `USE_SHA256`'),
   },
 
   util_regex: {
-    type: @'rules//CC:library',
-    arguments_config: ['USE_SYSTEM_LIBS', 'REGEX_BACKEND'],
-    name: ['util_regex'],
-    'private-ldflags':
-      if jst.env('USE_SYSTEM_LIBS') then
-        if jst.env('REGEX_BACKEND') == 'pcre2' then
-          ['-lpcre2-8']
-        else if jst.env('REGEX_BACKEND') == 'pcre' then
-          ['-lpcre'],
+    type: '@rules//cc:library',
+    arguments_config: ['REGEX_BACKEND'],
+    name: 'util_regex',
+    components:
+      if $REGEX_BACKEND == 'builtin' || $REGEX_BACKEND == null then
+        ['//deps/pcre:git2_pcre'],
     deps:
-      if jst.env('USE_SYSTEM_LIBS') then
-        (if jst.env('REGEX_BACKEND') == 'builtin' then
-           [@'//deps/pcre:git2_pcre']
-         else if jst.env('REGEX_BACKEND') == null then
-           [@'//deps/pcre:git2_pcre'])
-      else
-        (if jst.env('REGEX_BACKEND') == 'pcre2' then
-           [@'pcre2//:pcre2']
-         else if jst.env('REGEX_BACKEND') == 'pcre' then
-           [@'pcre//:pcre']
-         else if jst.env('REGEX_BACKEND') == 'builtin' then
-           [@'//deps/pcre:git2_pcre']
-         else if jst.env('REGEX_BACKEND') == null then
-           [@'//deps/pcre:git2_pcre']),
+      if $REGEX_BACKEND == 'pcre2' then
+        ['@pcre2//:pcre2']
+      else if $REGEX_BACKEND == 'pcre' then
+        ['@pcre//:pcre'],
   },
 
   util_compress: {
-    type: @'rules//CC:library',
-    arguments_config: ['USE_SYSTEM_LIBS', 'USE_BUNDLED_ZLIB'],
-    name: ['util_compress'],
-    'private-ldflags':
-      if !jst.env('USE_BUNDLED_ZLIB') && jst.env('USE_SYSTEM_LIBS') then
-        ['-lz'],
+    type: '@rules//cc:library',
+    arguments_config: ['USE_BUNDLED_ZLIB'],
+    name: 'util_compress',
     deps:
-      if jst.env('USE_BUNDLED_ZLIB') then
+      if $USE_BUNDLED_ZLIB then
         jst.fail('bundled zlib from deps/zlib not supported yet.')
-      else if !jst.env('USE_SYSTEM_LIBS') then
-        [@'zlib//:zlib'],
+      else
+        ['@zlib//:zlib'],
   },
 
   util_ssh: {
-    type: @'rules//CC:library',
-    arguments_config: ['USE_SYSTEM_LIBS', 'USE_SSH'],
-    name: ['util_ssh'],
-    'private-ldflags':
-      if jst.env('USE_SSH') && jst.env('USE_SYSTEM_LIBS') then
-        ['-lssh2'],
-    deps:
-      if jst.env('USE_SSH') && !jst.env('USE_SYSTEM_LIBS') then
-        [@'ssh2//:ssh'],
+    type: '@rules//cc:library',
+    arguments_config: ['USE_SSH'],
+    name: 'util_ssh',
+    deps: if $USE_SSH then ['@libssh2//:libssh2'],
   },
 
   util_http_parser: {
-    type: @'rules//CC:library',
-    arguments_config: ['USE_SYSTEM_LIBS', 'USE_HTTP_PARSER'],
-    name: ['util_http_parser'],
-    'private-ldflags':
-      if jst.env('USE_HTTP_PARSER') == 'system' && jst.env('USE_SYSTEM_LIBS') then
-        ['-lhttp_parser'],
+    type: '@rules//cc:library',
+    arguments_config: ['USE_HTTP_PARSER'],
+    name: 'util_http_parser',
+    components:
+      if $USE_HTTP_PARSER != 'system' then
+        ['//deps/http-parser:git2_http_parser'],
     deps:
-      if jst.env('USE_HTTP_PARSER') == 'system' then
-        (if !jst.env('USE_SYSTEM_LIBS') then
-           [@'http_parser//:http_parser'])
-      else
-        [@'//deps/http-parser:git2_http_parser'],
+      if $USE_HTTP_PARSER == 'system' then
+        ['@http_parser//:http_parser'],
   },
 
   util_gssapi: {
-    type: @'rules//CC:library',
-    arguments_config: ['OS', 'USE_SYSTEM_LIBS', 'USE_GSSAPI'],
-    name: ['util_gssapi'],
-    'private-ldflags':
-      if jst.env('USE_SYSTEM_LIBS') then
-        if jst.env('USE_GSSAPI') == true then
-          (if (jst.env('OS') == 'darwin') then
-             ['-framework', 'GSS']
-           else
-             ['-lgssapi'])
-        else if jst.env('USE_GSSAPI') == 'gssapi' then
-          ['-lgssapi']
-        else if jst.env('USE_GSSAPI') == 'GSS.framework' then
-          ['-framework', 'GSS'],
+    type: '@rules//cc:library',
+    arguments_config: ['OS', 'USE_GSSAPI'],
+    name: 'util_gssapi',
+    // As upstream: on macOS, GSSAPI defaults to the system's GSS.framework
+    private_ldflags:
+      local framework =
+        $USE_GSSAPI == 'GSS.framework' || ($USE_GSSAPI == true && $OS == 'darwin');
+      if framework then
+        ['-framework', 'GSS'],
     deps:
-      if !jst.env('USE_SYSTEM_LIBS') && jst.env('USE_GSSAPI') then
-        [@'gssapi//:gssapi'],
+      local framework =
+        $USE_GSSAPI == 'GSS.framework' || ($USE_GSSAPI == true && $OS == 'darwin');
+      if $USE_GSSAPI && !framework then
+        ['@gssapi//:gssapi'],
   },
 
   util_https: {
-    type: @'rules//CC:library',
-    arguments_config: ['OS', 'USE_SYSTEM_LIBS', 'USE_HTTPS'],
-    name: ['util_https'],
-    'private-ldflags':
-      if jst.env('USE_HTTPS') == 'WinHTTP' then
+    type: '@rules//cc:library',
+    arguments_config: ['USE_HTTPS'],
+    name: 'util_https',
+    // WinHTTP and SecureTransport are part of the operating system
+    private_ldflags:
+      if $USE_HTTPS == 'WinHTTP' then
         ['-lwinhttp']
-      else if jst.env('USE_SYSTEM_LIBS') then
-        if jst.env('USE_HTTPS') == 'OpenSSL' then
-          ['-lssl']
-        else if jst.env('USE_HTTPS') == 'mbedTLS' then
-          ['-lmbedtls']
-        else if jst.env('USE_HTTPS') == 'SecureTransport' then
-          [
-            '-framework',
-            'CoreFoundation',
-            '-framework',
-            'Security',
-          ],
+      else if $USE_HTTPS == 'SecureTransport' then
+        [
+          '-framework',
+          'CoreFoundation',
+          '-framework',
+          'Security',
+        ],
     deps:
-      if !jst.env('USE_SYSTEM_LIBS') then
-        (if jst.env('USE_HTTPS') == 'OpenSSL' then
-           [@'ssl//:ssl']
-         else if jst.env('USE_HTTPS') == 'mbedTLS' then
-           [@'mbedtls//:ssl']
-         else if jst.env('USE_HTTPS') == 'SecureTransport' then
-           [@'secure_transport//:ssl']),
+      if $USE_HTTPS == 'OpenSSL' then
+        ['@ssl//:ssl']
+      else if $USE_HTTPS == 'mbedTLS' then
+        ['@mbedtls//:ssl'],
   },
 
   util_sources: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'alloc.c',
       'date.c',
@@ -394,7 +345,7 @@
       'allocators/failalloc.c',
       'allocators/stdalloc.c',
       'allocators/win32_leakcheck.c',
-      @'//deps/xdiff:srcs',
+      '//deps/xdiff:srcs',
     ],
   },
 
@@ -418,25 +369,25 @@
     ],
     target: 'feature_header',
     config:
-      local target_arch = jst.env('TARGET_ARCH', default=jst.env('ARCH'));
-      local is_bsd = jst.env('OS') == 'darwin' || jst.env('OS') == 'bsd';
+      local target_arch = jst.env('TARGET_ARCH', default=$ARCH);
+      local is_bsd = $OS == 'darwin' || $OS == 'bsd';
       local is_32bit = target_arch == 'x86' || target_arch == 'arm';
       {
         defines1:
           [
-            ['GIT_DEBUG_POOL', jst.env('DEBUG_POOL')],
-            ['GIT_THREADS', jst.env('USE_THREADS')],
+            ['GIT_DEBUG_POOL', $DEBUG_POOL],
+            ['GIT_THREADS', $USE_THREADS],
             if (is_32bit) then
               ['GIT_ARCH_32', 1]
             else
               ['GIT_ARCH_64', 1],
-            ['GIT_USE_ICONV', jst.env('USE_ICONV')],
-            ['GIT_SSH', jst.env('USE_SSH')],
-            ['GIT_SSH_MEMORY_CREDENTIALS', jst.env('USE_SSH')],
-            ['GIT_NTLM', jst.env('USE_NTLMCLIENT')],
-            ['GIT_IO_WSAPOLL', jst.env('OS') == 'windows'],
+            ['GIT_USE_ICONV', $USE_ICONV],
+            ['GIT_SSH', $USE_SSH],
+            ['GIT_SSH_MEMORY_CREDENTIALS', $USE_SSH],
+            ['GIT_NTLM', $USE_NTLMCLIENT],
+            ['GIT_IO_WSAPOLL', $OS == 'windows'],
           ]
-          + (if (jst.env('USE_NSEC')) then
+          + (if ($USE_NSEC) then
                [
                  ['GIT_USE_NSEC', 1],
                  ['GIT_USE_FUTIMENS', 1],
@@ -447,62 +398,62 @@
                    ['GIT_USE_STAT_MTIM', 1],
                ])
           + [
-            if jst.env('REGEX_BACKEND') == 'regcomp_l' then
+            if $REGEX_BACKEND == 'regcomp_l' then
               ['GIT_REGEX_REGCOMP_L', 1]
-            else if jst.env('REGEX_BACKEND') == 'regcomp' then
+            else if $REGEX_BACKEND == 'regcomp' then
               ['GIT_REGEX_REGCOMP', 1]
-            else if jst.env('REGEX_BACKEND') == 'pcre' then
+            else if $REGEX_BACKEND == 'pcre' then
               ['GIT_REGEX_PCRE', 1]
-            else if jst.env('REGEX_BACKEND') == 'pcre2' then
+            else if $REGEX_BACKEND == 'pcre2' then
               ['GIT_REGEX_PCRE2', 1]
-            else if jst.env('REGEX_BACKEND') == 'builtin' then
+            else if $REGEX_BACKEND == 'builtin' then
               ['GIT_REGEX_BUILTIN', 1]
-            else if jst.env('REGEX_BACKEND') == null then
+            else if $REGEX_BACKEND == null then
               ['GIT_REGEX_BUILTIN', 1]
             else
               jst.fail('The REGEX_BACKEND option provided is not supported'),
           ]
-          + (if jst.env('USE_GSSAPI') == 'GSS.framework' then
+          + (if $USE_GSSAPI == 'GSS.framework' then
                [['GIT_GSSFRAMEWORK', 1]]
-             else if jst.env('USE_GSSAPI') == 'gssapi' then
+             else if $USE_GSSAPI == 'gssapi' then
                [['GIT_GSSAPI', 1]]
-             else if jst.env('USE_GSSAPI') == false then
+             else if $USE_GSSAPI == false then
                []
              else
                jst.fail('Backend asked for in USE_GSSAPI is not supported'))
-          + (if jst.env('USE_HTTPS') then
+          + (if $USE_HTTPS then
                [
                  ['GIT_HTTPS', 1],
-                 if jst.env('USE_HTTPS') == 'SecureTransport' then
+                 if $USE_HTTPS == 'SecureTransport' then
                    ['GIT_SECURE_TRANSPORT', 1]
-                 else if jst.env('USE_HTTPS') == 'OpenSSL' then
+                 else if $USE_HTTPS == 'OpenSSL' then
                    ['GIT_OPENSSL', 1]
-                 else if jst.env('USE_HTTPS') == 'mbedTLS' then
+                 else if $USE_HTTPS == 'mbedTLS' then
                    ['GIT_MBEDTLS', 1]
-                 else if jst.env('USE_HTTPS') == 'WinHTTP' then
+                 else if $USE_HTTPS == 'WinHTTP' then
                    ['GIT_WINHTTP', 1]
                  else
                    jst.fail('Backend asked for in USE_HTTPS is not supported'),
                ])
-          + (if jst.env('USE_SHA1') == 'CollisionDetection' then
+          + (if $USE_SHA1 == 'CollisionDetection' then
                [['GIT_SHA1_COLLISIONDETECT', 1]]
-             else if jst.env('USE_SHA1') == 'Win32' then
+             else if $USE_SHA1 == 'Win32' then
                [['GIT_SHA1_WIN32', 1]]
-             else if jst.env('USE_SHA1') == 'CommonCrypto' then
+             else if $USE_SHA1 == 'CommonCrypto' then
                [['GIT_SHA1_COMMON_CRYPTO', 1]]
-             else if jst.env('USE_SHA1') == 'OpenSSL' then
+             else if $USE_SHA1 == 'OpenSSL' then
                [['GIT_SHA1_OPENSSL', 1]]
-             else if jst.env('USE_SHA1') == 'mbedTLS' then
+             else if $USE_SHA1 == 'mbedTLS' then
                [['GIT_SHA1_MBEDTLS', 1]])
-          + (if jst.env('USE_SHA256') == 'Builtin' then
+          + (if $USE_SHA256 == 'Builtin' then
                [['GIT_SHA256_BUILTIN', 1]]
-             else if jst.env('USE_SHA256') == 'Win32' then
+             else if $USE_SHA256 == 'Win32' then
                [['GIT_SHA256_WIN32', 1]]
-             else if jst.env('USE_SHA256') == 'CommonCrypto' then
+             else if $USE_SHA256 == 'CommonCrypto' then
                [['GIT_SHA256_COMMON_CRYPTO', 1]]
-             else if jst.env('USE_SHA256') == 'OpenSSL' then
+             else if $USE_SHA256 == 'OpenSSL' then
                [['GIT_SHA256_OPENSSL', 1]]
-             else if jst.env('USE_SHA256') == 'mbedTLS' then
+             else if $USE_SHA256 == 'mbedTLS' then
                [['GIT_SHA256_MBEDTLS', 1]]),
         have_csymbol: [
           ['GIT_IO_POLL', ['poll', ['poll.h']]],
@@ -512,8 +463,8 @@
   },
 
   feature_header: {
-    type: @'rules//CC/auto:config',
-    name: ['git2_features.h'],
+    type: '@rules//cc/auto:config',
+    name: 'git2_features.h',
     guard: ['INCLUDE_features_h__'],
   },
 }

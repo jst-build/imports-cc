@@ -47,24 +47,24 @@
           ['PCREGREP_BUFSIZE', jst.env('PCREGREP_BUFSIZE', default='')],
         ],
         defines1: [
-          ['PCRE_STATIC', jst.env('PCRE_STATIC')],
+          ['PCRE_STATIC', $PCRE_STATIC],
           ['SUPPORT_PCRE8', support_pcre8],
-          ['SUPPORT_PCRE16', jst.env('SUPPORT_PCRE16')],
-          ['SUPPORT_PCRE32', jst.env('SUPPORT_PCRE32')],
-          ['SUPPORT_JIT', jst.env('SUPPORT_JIT')],
-          ['SUPPORT_PCREGREP_JIT', jst.env('SUPPORT_PCREGREP_JIT')],
-          ['SUPPORT_UTF', jst.env('SUPPORT_UTF')],
-          ['SUPPORT_UCP', jst.env('SUPPORT_UCP')],
-          ['EBCDIC', jst.env('EBCDIC')],
-          ['EBCDIC_NL25', jst.env('EBCDIC_NL25')],
+          ['SUPPORT_PCRE16', $SUPPORT_PCRE16],
+          ['SUPPORT_PCRE32', $SUPPORT_PCRE32],
+          ['SUPPORT_JIT', $SUPPORT_JIT],
+          ['SUPPORT_PCREGREP_JIT', $SUPPORT_PCREGREP_JIT],
+          ['SUPPORT_UTF', $SUPPORT_UTF],
+          ['SUPPORT_UCP', $SUPPORT_UCP],
+          ['EBCDIC', $EBCDIC],
+          ['EBCDIC_NL25', $EBCDIC_NL25],
           ['BSR_ANYCRLF', bsr_anycrlf],
           ['NO_RECURSE', no_recurse],
-          ['SUPPORT_LIBBZ2', jst.env('SUPPORT_LIBBZ2')],
-          ['SUPPORT_LIBZ', jst.env('SUPPORT_LIBZ')],
-          ['SUPPORT_LIBEDIT', jst.env('SUPPORT_LIBEDIT')],
-          ['SUPPORT_LIBREADLINE', jst.env('SUPPORT_LIBREADLINE')],
-          ['SUPPORT_VALGRIND', jst.env('SUPPORT_VALGRIND')],
-          ['SUPPORT_GCOV', jst.env('SUPPORT_GCOV')],
+          ['SUPPORT_LIBBZ2', $SUPPORT_LIBBZ2],
+          ['SUPPORT_LIBZ', $SUPPORT_LIBZ],
+          ['SUPPORT_LIBEDIT', $SUPPORT_LIBEDIT],
+          ['SUPPORT_LIBREADLINE', $SUPPORT_LIBREADLINE],
+          ['SUPPORT_VALGRIND', $SUPPORT_VALGRIND],
+          ['SUPPORT_GCOV', $SUPPORT_GCOV],
         ],
         have_cfile: [
           ['HAVE_DIRENT_H', 'dirent.h'],
@@ -91,21 +91,21 @@
   },
 
   config_h_gen: {
-    type: @'rules//CC/auto:config',
-    name: ['config.h'],
+    type: '@rules//cc/auto:config',
+    name: 'config.h',
     guard: ['INCLUDE_DEPS_PCRE_CONFIG_H'],
   },
 
   git2_pcre: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: ['OS'],
-    name: ['git2_pcre'],
-    'pure C': ['yes'],
-    'private-defines':
+    name: 'git2_pcre',
+    pure_C: true,
+    private_defines:
       ['HAVE_CONFIG_H']
       + if jst.env('OS', default='linux') == 'windows' then
         ['_CRT_SECURE_NO_DEPRECATE', '_CRT_SECURE_NO_WARNINGS'],
-    'private-cflags': [
+    private_cflags: [
       '-Wno-unused-function',
       '-Wno-implicit-fallthrough',
     ],
