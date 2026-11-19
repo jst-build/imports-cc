@@ -1,0 +1,14 @@
+{
+  // C/C++ options: project-wide flags on top of the toolchain's options
+  cc_opts: {
+    type: '//cc:options',
+    base: '@base//:cc_opts',
+    add_cflags: ['-Wall', '-D_FILE_OFFSET_BITS=64'],
+  },
+
+  // further options needed by the rules used here, taken from the toolchain
+  sh_opts: {
+    type: '//shell:options',
+    base: '@base//:sh_opts',
+  },
+}

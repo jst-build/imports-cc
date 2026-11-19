@@ -9,12 +9,9 @@
     }
   ],
   "repositories": {
-    "config": {"repository": {"type": "file", "path": "config"}},
-    "targets": {"repository": {"type": "file", "path": "targets"}},
     "rules": {
       "repository": "toolchain",
-      "target_root": "config",
-      "rule_root": "toolchain",
+      "local_target_root": "config",
       "bindings": {"base": "toolchain"}
     },
     "bzip2": {
@@ -26,7 +23,7 @@
         "sha512": "596d1b304f1f2d64b020d04845db10a2330c7f614a9fd0b5344afff65877d2141b3fcaa43d9e2dbc2f6a7929a1dab07df54d3d4bd69678b53906472958c7b80c",
         "subdir": "bzip2-bzip2-1.0.8"
       },
-      "target_root": "targets",
+      "local_target_root": "targets",
       "bindings": {"rules": "rules"}
     }
   }
