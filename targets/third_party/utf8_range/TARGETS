@@ -1,20 +1,28 @@
 {
   utf8_range: {
-    type: @'rules//CC:library',
-    name: ['protobuf_utf8_range'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'protobuf_utf8_range',
+    shared: $BUILD_SHARED,
     hdrs: ['utf8_range.h'],
     srcs: ['utf8_range.c'],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
+  // As upstream, a separate library (shared if protobuf's libraries are), so
+  // that "libprotobuf-lite" and "libprotobuf" do not both contain it. Unlike
+  // upstream's CMake build (which compiles "utf8_range.c" into it as well),
+  // it depends on "utf8_range", as in upstream's Bazel build.
   utf8_validity: {
-    type: @'rules//CC:library',
-    name: ['protobuf_utf8_validity'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'protobuf_utf8_validity',
+    shared: $BUILD_SHARED,
     hdrs: ['utf8_validity.h'],
     srcs: ['utf8_validity.cc'],
     deps: [
-      @'//:utf8_range',
-      @'absl//:strings',
+      '//:utf8_range',
+      '@absl//:strings',
     ],
   },
 }

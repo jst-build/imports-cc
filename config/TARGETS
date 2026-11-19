@@ -1,14 +1,15 @@
-local compiler_family = jst.get('FAMILY', jst.env('TOOLCHAIN_CONFIG', default={}), default='unknown');
-
 {
-  defaults: {
-    type: @'//CC:defaults',
-    arguments_config: ['ARCH', 'TARGET_ARCH', 'TOOLCHAIN_CONFIG'],
-    base: [@'base//CC:defaults'],
-    ADD_CFLAGS: ['-std=gnu17'],
-    ADD_CXXFLAGS:
+  // C/C++ options: project-wide flags on top of the toolchain's options
+  cc_opts: {
+    type: '//cc:options',
+    arguments_config: ['TOOLCHAIN_CONFIG'],
+    base: '@base//:cc_opts',
+    add_cflags: ['-std=gnu17'],
+    add_cxxflags:
+      local config = jst.env('TOOLCHAIN_CONFIG', default={});
+      local family = jst.get('FAMILY', config, default='unknown');
       ['-std=c++17', '-DHAVE_PTHREAD=1', '-DHAVE_ZLIB=1']
-      + (if compiler_family == 'msvc' then
+      + (if family == 'msvc' then
            [
              '/wd4065',
              '/wd4146',
@@ -34,11 +35,17 @@ local compiler_family = jst.get('FAMILY', jst.env('TOOLCHAIN_CONFIG', default={}
              '-Wno-deprecated-declarations',
              '-Wno-nonnull',
            ]
-           + (if compiler_family == 'gnu' then
+           + (if family == 'gnu' then
                 ['-Wno-attributes']
-              else if compiler_family == 'clang' then
+              else if family == 'clang' then
                 ['-Wno-atomic-alignment', '-Wno-return-stack-address']
               else
                 ['-Wno-deprecated-enum-enum-conversion'])),
+  },
+
+  // further options needed by the rules used here, taken from the toolchain
+  sh_opts: {
+    type: '//shell:options',
+    base: '@base//:sh_opts',
   },
 }
