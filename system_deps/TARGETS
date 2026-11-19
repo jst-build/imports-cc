@@ -1,0 +1,205 @@
+// System libraries this project depends on, looked up via pkg-config: the
+// Abseil libraries (bound as "absl"). Rebind this binding to build against a
+// bundled Abseil instead (see bundled.in.json).
+
+// Options supported by this project
+local options = [
+  ['ENV', |||
+    Map from strings to strings. The build environment to be used for
+    build actions. Typically used to include an unusual value of PATH.
+  |||],
+  ['LOCALBASE', |||
+    Use this localbase for building against system libs (e.g. "/usr").
+  |||],
+  ['PKG_CONFIG_ARGS', |||
+    Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
+
+{
+  absl_check: {
+    type: 'export',
+    target: 'absl_check_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  absl_log: {
+    type: 'export',
+    target: 'absl_log_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  base: {
+    type: 'export',
+    target: 'base_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  core_headers: {
+    type: 'export',
+    target: 'core_headers_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  fixed_array: {
+    type: 'export',
+    target: 'fixed_array_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  flags: {
+    type: 'export',
+    target: 'flags_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  flat_hash_map: {
+    type: 'export',
+    target: 'flat_hash_map_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  flat_hash_set: {
+    type: 'export',
+    target: 'flat_hash_set_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  hash: {
+    type: 'export',
+    target: 'hash_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  inlined_vector: {
+    type: 'export',
+    target: 'inlined_vector_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  optional: {
+    type: 'export',
+    target: 'optional_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  span: {
+    type: 'export',
+    target: 'span_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  str_format: {
+    type: 'export',
+    target: 'str_format_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  strings: {
+    type: 'export',
+    target: 'strings_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  synchronization: {
+    type: 'export',
+    target: 'synchronization_unexported',
+    config_doc: config_doc,
+    flexible_config: config_vars,
+  },
+
+  absl_check_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_absl_check',
+  },
+
+  absl_log_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_absl_log',
+  },
+
+  base_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_base',
+  },
+
+  core_headers_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_core_headers',
+  },
+
+  fixed_array_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_fixed_array',
+  },
+
+  flags_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_flags',
+  },
+
+  flat_hash_map_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_flat_hash_map',
+  },
+
+  flat_hash_set_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_flat_hash_set',
+  },
+
+  hash_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_hash',
+  },
+
+  inlined_vector_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_inlined_vector',
+  },
+
+  optional_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_optional',
+  },
+
+  span_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_span',
+  },
+
+  str_format_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_str_format',
+  },
+
+  strings_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_strings',
+  },
+
+  synchronization_unexported: {
+    type: '@rules//cc/pkgconfig:system_library',
+    name: 'absl_synchronization',
+  },
+}

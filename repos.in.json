@@ -6,21 +6,16 @@
       "branch": "system",
       "url": "https://github.com/jst-build/toolchains-cc.git",
       "repos": [{"alias": "toolchain"}]
-    },
-    {
-      "source": "git",
-      "branch": "absl/system",
-      "url": "https://github.com/jst-build/imports-cc.git",
-      "repos": [{"alias": "absl"}]
     }
   ],
   "repositories": {
-    "config": {"repository": {"type": "file", "path": "config"}},
-    "targets": {"repository": {"type": "file", "path": "targets"}},
+    "system_deps": {
+      "repository": {"type": "file", "path": "system_deps"},
+      "bindings": {"rules": "toolchain"}
+    },
     "rules": {
       "repository": "toolchain",
-      "target_root": "config",
-      "rule_root": "toolchain",
+      "local_target_root": "config",
       "bindings": {"base": "toolchain"}
     },
     "re2": {
@@ -32,8 +27,8 @@
         "sha512": "d47f2507500ca7e004db49e30318f8713164cc3b8f28b0bdf5cdd6028985e7da4c9d0133c19fcd8f800bc666b86feb80a5c56e11fa962db72d561fb627272670",
         "subdir": "re2-2025-11-05"
       },
-      "target_root": "targets",
-      "bindings": {"rules": "rules", "absl": "absl"}
+      "local_target_root": "targets",
+      "bindings": {"rules": "rules", "absl": "system_deps"}
     }
   }
 }

@@ -11,17 +11,15 @@
       "source": "git",
       "branch": "absl/v20260526.0",
       "url": "https://github.com/jst-build/imports-cc.git",
-      "repos": [{"alias": "absl", "map": {"toolchain": "toolchain"}}]
+      "repos": [{"alias": "absl", "remap": {"toolchain": "toolchain"}}]
     },
     {
       "source": "file",
       "path": ".",
       "repos": [{
         "alias": "re2",
-        "map": {
-          "toolchain": "toolchain",
-          "absl": "absl"
-        }
+        "remap": {"toolchain": "toolchain"},
+        "rebind": {"absl": "absl"}
       }]
     }
   ]
