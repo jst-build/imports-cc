@@ -1,8 +1,8 @@
 {
-  'upbdefs-gen-lib': {
-    type: @'rules//CC:library',
-    name: ['upbdefs-gen-lib'],
-    'pure C': ['YES'],
+  upbdefs_gen_lib: {
+    type: '@rules//cc:library',
+    name: 'upbdefs-gen-lib',
+    pure_C: true,
     hdrs: [
       'envoy/admin/v3/certs.upbdefs.h',
       'envoy/admin/v3/clusters.upbdefs.h',
@@ -314,9 +314,9 @@
       'xds/type/v3/typed_struct.upbdefs.c',
     ],
     deps: [
-      @'//src/core/ext/upb-gen:upb-gen-lib',
-      @'//third_party/upb:reflection',
-      @'//third_party/upb:reflection_internal',
+      '//src/core/ext/upb-gen:upb_gen_lib',
+      '//third_party/upb:reflection',
+      '//third_party/upb:reflection_internal',
     ],
   },
 }

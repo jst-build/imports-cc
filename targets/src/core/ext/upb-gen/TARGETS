@@ -1,8 +1,8 @@
 {
-  'upb-gen-lib': {
-    type: @'rules//CC:library',
-    name: ['upb-gen-lib'],
-    'pure C': ['YES'],
+  upb_gen_lib: {
+    type: '@rules//cc:library',
+    name: 'upb-gen-lib',
+    pure_C: true,
     srcs: [
       'envoy/admin/v3/certs.upb_minitable.c',
       'envoy/admin/v3/clusters.upb_minitable.c',
@@ -505,6 +505,17 @@
       'xds/type/v3/typed_struct.upb.h',
       'xds/type/v3/typed_struct.upb_minitable.h',
     ],
-    deps: [@'//third_party/upb:generated_code_support'],
+    deps: ['//third_party/upb:generated_code_support'],
+  },
+
+  // The generated headers used by the internal headers of "grpc" and the C++
+  // libraries (header only, as "grpc"/"grpc_unsecure" contain the library).
+  hdrs: {
+    type: '@rules//cc:library',
+    hdrs: [
+      'src/proto/grpc/health/v1/health.upb.h',
+      'src/proto/grpc/health/v1/health.upb_minitable.h',
+    ],
+    deps: ['//third_party/upb:hdrs'],
   },
 }

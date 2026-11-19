@@ -1,6 +1,6 @@
 {
   grpcpp_public_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'alarm.h',
       'channel.h',
@@ -126,17 +126,17 @@
       'impl/codegen/time.h',
       'impl/codegen/sync.h',
     ],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 
   grpcpp_config_proto_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['impl/codegen/config_protobuf.h'],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 
   grpcpp_codegen_proto_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'impl/codegen/proto_buffer_reader.h',
       'impl/codegen/proto_buffer_writer.h',
@@ -144,40 +144,40 @@
       'impl/generic_serialize.h',
       'impl/proto_utils.h',
     ],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 
-  'grpc++_binder_grpcpp_headers': {
-    type: @'rules//data:staged',
+  grpcxx_binder_grpcpp_headers: {
+    type: '@rules//data:staged',
     srcs: [
       'security/binder_security_policy.h',
       'create_channel_binder.h',
       'security/binder_credentials.h',
     ],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 
   grpcpp_call_metric_recorder_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['ext/call_metric_recorder.h'],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 
   grpcpp_backend_metric_recorder_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['ext/server_metric_recorder.h'],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 
   global_callback_hook_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['support/global_callback_hook.h'],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 
   grpcpp_xds_server_builder_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['xds_server_builder.h'],
-    stage: ['grpcpp'],
+    stage: 'grpcpp',
   },
 }

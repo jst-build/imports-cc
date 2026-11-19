@@ -1,16 +1,16 @@
 {
   proto_parser_helper: {
-    type: @'rules//CC:library',
-    name: ['proto_parser_helper'],
-    stage: ['src', 'compiler'],
+    type: '@rules//cc:library',
+    name: 'proto_parser_helper',
+    stage: 'src/compiler',
     srcs: ['proto_parser_helper.cc'],
     hdrs: ['proto_parser_helper.h'],
   },
 
   grpc_plugin_support: {
-    type: @'rules//CC:library',
-    name: ['grpc_plugin_support'],
-    stage: ['src', 'compiler'],
+    type: '@rules//cc:library',
+    name: 'grpc_plugin_support',
+    stage: 'src/compiler',
     srcs: [
       'cpp_generator.cc',
       'csharp_generator.cc',
@@ -47,84 +47,84 @@
     ],
     deps: [
       'proto_parser_helper',
-      @'protobuf//:libprotobuf',
-      @'protobuf//:libprotoc',
-      @'//:grpc++_config_proto',
+      '@protobuf//:libprotobuf',
+      '@protobuf//:libprotoc',
+      '//:grpcxx_config_proto',
     ],
   },
 
   grpc_cpp_plugin: {
-    type: @'rules//CC:binary',
-    name: ['grpc_cpp_plugin'],
+    type: '@rules//cc:binary',
+    name: 'grpc_cpp_plugin',
     srcs: ['cpp_plugin.cc'],
-    'private-deps': ['grpc_plugin_support'],
-    'private-ldflags': [
+    private_deps: ['grpc_plugin_support'],
+    private_ldflags: [
       '-pthread',
       '-Wl,--whole-archive,-lpthread,--no-whole-archive',
     ],
   },
 
   grpc_csharp_plugin: {
-    type: @'rules//CC:binary',
-    name: ['grpc_csharp_plugin'],
+    type: '@rules//cc:binary',
+    name: 'grpc_csharp_plugin',
     srcs: ['csharp_plugin.cc'],
-    'private-deps': ['grpc_plugin_support'],
-    'private-ldflags': [
+    private_deps: ['grpc_plugin_support'],
+    private_ldflags: [
       '-pthread',
       '-Wl,--whole-archive,-lpthread,--no-whole-archive',
     ],
   },
 
   grpc_node_plugin: {
-    type: @'rules//CC:binary',
-    name: ['grpc_node_plugin'],
+    type: '@rules//cc:binary',
+    name: 'grpc_node_plugin',
     srcs: ['node_plugin.cc'],
-    'private-deps': ['grpc_plugin_support'],
-    'private-ldflags': [
+    private_deps: ['grpc_plugin_support'],
+    private_ldflags: [
       '-pthread',
       '-Wl,--whole-archive,-lpthread,--no-whole-archive',
     ],
   },
 
   grpc_objective_c_plugin: {
-    type: @'rules//CC:binary',
-    name: ['grpc_objective_c_plugin'],
+    type: '@rules//cc:binary',
+    name: 'grpc_objective_c_plugin',
     srcs: ['objective_c_plugin.cc'],
-    'private-deps': ['grpc_plugin_support'],
-    'private-ldflags': [
+    private_deps: ['grpc_plugin_support'],
+    private_ldflags: [
       '-pthread',
       '-Wl,--whole-archive,-lpthread,--no-whole-archive',
     ],
   },
 
   grpc_php_plugin: {
-    type: @'rules//CC:binary',
-    name: ['grpc_php_plugin'],
+    type: '@rules//cc:binary',
+    name: 'grpc_php_plugin',
     srcs: ['php_plugin.cc'],
-    'private-deps': ['grpc_plugin_support'],
-    'private-ldflags': [
+    private_deps: ['grpc_plugin_support'],
+    private_ldflags: [
       '-pthread',
       '-Wl,--whole-archive,-lpthread,--no-whole-archive',
     ],
   },
 
   grpc_python_plugin: {
-    type: @'rules//CC:binary',
-    name: ['grpc_python_plugin'],
+    type: '@rules//cc:binary',
+    name: 'grpc_python_plugin',
     srcs: ['python_plugin.cc'],
-    'private-deps': ['grpc_plugin_support'],
-    'private-ldflags': [
+    private_deps: ['grpc_plugin_support'],
+    private_ldflags: [
       '-pthread',
       '-Wl,--whole-archive,-lpthread,--no-whole-archive',
     ],
   },
 
   grpc_ruby_plugin: {
-    type: @'rules//CC:binary',
-    name: ['grpc_ruby_plugin'],
+    type: '@rules//cc:binary',
+    name: 'grpc_ruby_plugin',
     srcs: ['ruby_plugin.cc'],
-    'private-deps': ['grpc_plugin_support'],
-    'private-ldflags': [
+    private_deps: ['grpc_plugin_support'],
+    private_ldflags: [
       '-pthread',
       '-Wl,--whole-archive,-lpthread,--no-whole-archive',
     ],

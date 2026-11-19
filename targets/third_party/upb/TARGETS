@@ -1,7 +1,7 @@
 {
   generated_code_support: {
-    type: @'rules//CC:library',
-    name: ['generated_code_support'],
+    type: '@rules//cc:library',
+    name: 'generated_code_support',
     hdrs: [
       'upb/generated_code_support.h',
       'upb/port/def.inc',
@@ -19,8 +19,8 @@
   },
 
   reflection: {
-    type: @'rules//CC:library',
-    name: ['reflection'],
+    type: '@rules//cc:library',
+    name: 'reflection',
     hdrs: [
       'upb/reflection/def.h',
       'upb/reflection/def.hpp',
@@ -37,12 +37,12 @@
       'port',
       'reflection_internal',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   reflection_internal: {
-    type: @'rules//CC:library',
-    name: ['reflection_internal'],
+    type: '@rules//cc:library',
+    name: 'reflection_internal',
     srcs: [
       'upb/reflection/def_pool.c',
       'upb/reflection/def_type.c',
@@ -97,7 +97,7 @@
       'upb/reflection/service_def.h',
       'upb/reflection/descriptor_bootstrap.h',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'upb/reflection/internal/def_builder.h',
       'upb/reflection/internal/strdup2.h',
     ],
@@ -115,14 +115,14 @@
       'mini_table_internal',
       'port',
       'wire',
-      @'//src/core/ext/upb-gen:upb-gen-lib',
+      '//src/core/ext/upb-gen:upb_gen_lib',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   base: {
-    type: @'rules//CC:library',
-    name: ['base'],
+    type: '@rules//cc:library',
+    name: 'base',
     srcs: ['upb/base/status.c'],
     hdrs: [
       'upb/base/descriptor_constants.h',
@@ -132,23 +132,23 @@
       'upb/base/upcast.h',
     ],
     deps: ['port'],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   base_internal: {
-    type: @'rules//CC:library',
-    name: ['base_internal'],
+    type: '@rules//cc:library',
+    name: 'base_internal',
     hdrs: [
       'upb/base/internal/endian.h',
       'upb/base/internal/log2.h',
     ],
     deps: ['port'],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   hash: {
-    type: @'rules//CC:library',
-    name: ['hash'],
+    type: '@rules//cc:library',
+    name: 'hash',
     srcs: ['upb/hash/common.c'],
     hdrs: [
       'upb/hash/common.h',
@@ -161,23 +161,23 @@
       'mem',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   string: {
-    type: @'rules//CC:library',
-    name: ['string'],
+    type: '@rules//cc:library',
+    name: 'string',
     hdrs: ['upb/io/string.h'],
     deps: [
       'mem',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   tokenizer: {
-    type: @'rules//CC:library',
-    name: ['tokenizer'],
+    type: '@rules//cc:library',
+    name: 'tokenizer',
     srcs: ['upb/io/tokenizer.c'],
     hdrs: ['upb/io/tokenizer.h'],
     deps: [
@@ -188,12 +188,12 @@
       'string',
       'zero_copy_stream',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   zero_copy_stream: {
-    type: @'rules//CC:library',
-    name: ['zero_copy_stream'],
+    type: '@rules//cc:library',
+    name: 'zero_copy_stream',
     hdrs: [
       'upb/io/zero_copy_input_stream.h',
       'upb/io/zero_copy_output_stream.h',
@@ -203,12 +203,12 @@
       'mem',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   json: {
-    type: @'rules//CC:library',
-    name: ['json'],
+    type: '@rules//cc:library',
+    name: 'json',
     srcs: [
       'upb/json/decode.c',
       'upb/json/encode.c',
@@ -227,12 +227,12 @@
       'reflection',
       'wire',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   lex: {
-    type: @'rules//CC:library',
-    name: ['lex'],
+    type: '@rules//cc:library',
+    name: 'lex',
     srcs: [
       'upb/lex/atoi.c',
       'upb/lex/round_trip.c',
@@ -246,12 +246,12 @@
       'upb/lex/unicode.h',
     ],
     deps: ['port'],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   mem: {
-    type: @'rules//CC:library',
-    name: ['mem'],
+    type: '@rules//cc:library',
+    name: 'mem',
     srcs: [
       'upb/mem/alloc.c',
       'upb/mem/arena.c',
@@ -265,20 +265,20 @@
       'mem_internal',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   mem_internal: {
-    type: @'rules//CC:library',
-    name: ['mem_internal'],
+    type: '@rules//cc:library',
+    name: 'mem_internal',
     hdrs: ['upb/mem/internal/arena.h'],
     deps: ['port'],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   message: {
-    type: @'rules//CC:library',
-    name: ['message'],
+    type: '@rules//cc:library',
+    name: 'message',
     srcs: [
       'upb/message/accessors.c',
       'upb/message/array.c',
@@ -308,12 +308,12 @@
       'mini_table_internal',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   message_internal: {
-    type: @'rules//CC:library',
-    name: ['message_internal'],
+    type: '@rules//cc:library',
+    name: 'message_internal',
     srcs: [
       'upb/message/internal/compare_unknown.c',
       'upb/message/internal/extension.c',
@@ -329,7 +329,7 @@
       'upb/message/internal/message.h',
       'upb/message/internal/tagged_ptr.h',
     ],
-    'private-hdrs': ['upb/message/value.h'],
+    private_hdrs: ['upb/message/value.h'],
     deps: [
       'base',
       'base_internal',
@@ -342,12 +342,12 @@
       'port',
       'wire_reader',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   message_compare: {
-    type: @'rules//CC:library',
-    name: ['message_compare'],
+    type: '@rules//cc:library',
+    name: 'message_compare',
     srcs: ['upb/message/compare.c'],
     hdrs: ['upb/message/compare.h'],
     deps: [
@@ -358,12 +358,12 @@
       'mini_table_internal',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   message_promote: {
-    type: @'rules//CC:library',
-    name: ['message_promote'],
+    type: '@rules//cc:library',
+    name: 'message_promote',
     srcs: ['upb/message/promote.c'],
     hdrs: ['upb/message/promote.h'],
     deps: [
@@ -377,12 +377,12 @@
       'wire',
       'wire_reader',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   message_copy: {
-    type: @'rules//CC:library',
-    name: ['message_copy'],
+    type: '@rules//cc:library',
+    name: 'message_copy',
     srcs: ['upb/message/copy.c'],
     hdrs: ['upb/message/copy.h'],
     deps: [
@@ -395,23 +395,23 @@
       'mini_table_internal',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   message_split64: {
-    type: @'rules//CC:library',
-    name: ['message_split64'],
+    type: '@rules//cc:library',
+    name: 'message_split64',
     hdrs: ['upb/message/accessors_split64.h'],
     deps: [
       'message',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   message_types: {
-    type: @'rules//CC:library',
-    name: ['message_types'],
+    type: '@rules//cc:library',
+    name: 'message_types',
     hdrs: [
       'upb/message/internal/map_entry.h',
       'upb/message/internal/types.h',
@@ -421,24 +421,24 @@
       'hash',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   message_value: {
-    type: @'rules//CC:library',
-    name: ['message_value'],
+    type: '@rules//cc:library',
+    name: 'message_value',
     hdrs: ['upb/message/value.h'],
     deps: [
       'base',
       'message_tagged_ptr',
       'message_types',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   mini_descriptor: {
-    type: @'rules//CC:library',
-    name: ['mini_descriptor'],
+    type: '@rules//cc:library',
+    name: 'mini_descriptor',
     srcs: [
       'upb/mini_descriptor/build_enum.c',
       'upb/mini_descriptor/decode.c',
@@ -459,12 +459,12 @@
       'mini_table_internal',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   mini_descriptor_internal: {
-    type: @'rules//CC:library',
-    name: ['mini_descriptor_internal'],
+    type: '@rules//cc:library',
+    name: 'mini_descriptor_internal',
     srcs: [
       'upb/mini_descriptor/internal/base92.c',
       'upb/mini_descriptor/internal/encode.c',
@@ -482,12 +482,12 @@
       'base_internal',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   mini_table_compat: {
-    type: @'rules//CC:library',
-    name: ['mini_table_compat'],
+    type: '@rules//cc:library',
+    name: 'mini_table_compat',
     srcs: ['upb/mini_table/compat.c'],
     hdrs: ['upb/mini_table/compat.h'],
     deps: [
@@ -497,12 +497,12 @@
       'mini_table',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   mini_table: {
-    type: @'rules//CC:library',
-    name: ['mini_table'],
+    type: '@rules//cc:library',
+    name: 'mini_table',
     srcs: [
       'upb/mini_table/extension_registry.c',
       'upb/mini_table/message.c',
@@ -523,12 +523,12 @@
       'mini_table_internal',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   mini_table_internal: {
-    type: @'rules//CC:library',
-    name: ['mini_table_internal'],
+    type: '@rules//cc:library',
+    name: 'mini_table_internal',
     srcs: ['upb/mini_table/internal/message.c'],
     hdrs: [
       'upb/mini_table/internal/enum.h',
@@ -546,24 +546,24 @@
       'message_types',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   port: {
-    type: @'rules//CC:library',
-    name: ['port'],
+    type: '@rules//cc:library',
+    name: 'port',
     hdrs: [
       'upb/port/atomic.h',
       'upb/port/vsnprintf_compat.h',
       'upb/port/def.inc',
       'upb/port/undef.inc',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   text: {
-    type: @'rules//CC:library',
-    name: ['text'],
+    type: '@rules//cc:library',
+    name: 'text',
     srcs: ['upb/text/encode.c'],
     hdrs: [
       'upb/text/encode.h',
@@ -580,14 +580,14 @@
       'reflection',
       'text_internal',
       'wire_reader',
-      @'protobuf//:utf8_range',
+      '@protobuf//:utf8_range',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   text_internal: {
-    type: @'rules//CC:library',
-    name: ['text_internal'],
+    type: '@rules//cc:library',
+    name: 'text_internal',
     srcs: ['upb/text/internal/encode.c'],
     hdrs: [
       'upb/text/internal/encode.h',
@@ -601,14 +601,14 @@
       'message_internal',
       'port',
       'wire_reader',
-      @'protobuf//:utf8_range',
+      '@protobuf//:utf8_range',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   wire: {
-    type: @'rules//CC:library',
-    name: ['wire'],
+    type: '@rules//cc:library',
+    name: 'wire',
     srcs: [
       'upb/wire/decode.c',
       'upb/wire/encode.c',
@@ -619,7 +619,7 @@
       'upb/wire/encode.h',
       'upb/wire/internal/decode_fast.h',
     ],
-    'private-hdrs': [
+    private_hdrs: [
       'upb/wire/internal/constants.h',
       'upb/wire/internal/decoder.h',
     ],
@@ -637,14 +637,14 @@
       'mini_table_internal',
       'port',
       'wire_reader',
-      @'protobuf//:utf8_range',
+      '@protobuf//:utf8_range',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   wire_reader: {
-    type: @'rules//CC:library',
-    name: ['wire_reader'],
+    type: '@rules//cc:library',
+    name: 'wire_reader',
     srcs: ['upb/wire/reader.c'],
     hdrs: [
       'upb/wire/internal/reader.h',
@@ -656,18 +656,75 @@
       'eps_copy_input_stream',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
   },
 
   eps_copy_input_stream: {
-    type: @'rules//CC:library',
-    name: ['eps_copy_input_stream'],
+    type: '@rules//cc:library',
+    name: 'eps_copy_input_stream',
     srcs: ['upb/wire/eps_copy_input_stream.c'],
     hdrs: ['upb/wire/eps_copy_input_stream.h'],
     deps: [
       'mem',
       'port',
     ],
-    'pure C': ['YES'],
+    pure_C: true,
+  },
+
+  // The headers of upb used by the internal headers of "grpc" (header only, as
+  // "grpc"/"grpc_unsecure" contain upb completely).
+  hdrs: {
+    type: '@rules//cc:library',
+    hdrs: [
+      'upb/base/descriptor_constants.h',
+      'upb/base/internal/endian.h',
+      'upb/base/status.h',
+      'upb/base/string_view.h',
+      'upb/base/upcast.h',
+      'upb/generated_code_support.h',
+      'upb/hash/common.h',
+      'upb/hash/str_table.h',
+      'upb/mem/alloc.h',
+      'upb/mem/arena.h',
+      'upb/mem/arena.hpp',
+      'upb/mem/internal/arena.h',
+      'upb/message/accessors.h',
+      'upb/message/array.h',
+      'upb/message/internal/accessors.h',
+      'upb/message/internal/array.h',
+      'upb/message/internal/extension.h',
+      'upb/message/internal/map.h',
+      'upb/message/internal/message.h',
+      'upb/message/internal/tagged_ptr.h',
+      'upb/message/internal/types.h',
+      'upb/message/map.h',
+      'upb/message/map_gencode_util.h',
+      'upb/message/message.h',
+      'upb/message/tagged_ptr.h',
+      'upb/message/value.h',
+      'upb/mini_descriptor/build_enum.h',
+      'upb/mini_descriptor/decode.h',
+      'upb/mini_descriptor/link.h',
+      'upb/mini_table/enum.h',
+      'upb/mini_table/extension.h',
+      'upb/mini_table/extension_registry.h',
+      'upb/mini_table/field.h',
+      'upb/mini_table/file.h',
+      'upb/mini_table/internal/enum.h',
+      'upb/mini_table/internal/extension.h',
+      'upb/mini_table/internal/field.h',
+      'upb/mini_table/internal/file.h',
+      'upb/mini_table/internal/message.h',
+      'upb/mini_table/internal/size_log2.h',
+      'upb/mini_table/internal/sub.h',
+      'upb/mini_table/message.h',
+      'upb/mini_table/sub.h',
+      'upb/port/def.inc',
+      'upb/port/undef.inc',
+      'upb/wire/decode.h',
+      'upb/wire/encode.h',
+      'upb/wire/internal/decode_fast.h',
+    ],
+    deps: ['@protobuf//:utf8_range'],
   },
 }

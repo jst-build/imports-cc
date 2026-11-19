@@ -1,16 +1,18 @@
+// Library versions shared with other TARGETS files of this project.
+local versions = import '//version.jst';
+
 {
   address_sorting: {
-    type: @'rules//CC:library',
-    name: ['address_sorting'],
+    type: '@rules//cc:library',
+    name: 'address_sorting',
+    version: versions.core_version,
+    pure_C: true,
     srcs: [
       'address_sorting.c',
       'address_sorting_posix.c',
       'address_sorting_windows.c',
     ],
-    hdrs: [
-      'address_sorting_internal.h',
-      @'./include/address_sorting:address_sorting_headers',
-    ],
-    'pure C': ['YES'],
+    hdrs: ['./include/address_sorting:hdrs'],
+    private_hdrs: ['address_sorting_internal.h'],
   },
 }

@@ -1,8 +1,8 @@
 {
   xxhash: {
-    type: @'rules//CC:library',
-    name: ['xxhash'],
-    'pure C': ['YES'],
+    type: '@rules//cc:library',
+    name: 'xxhash',
+    pure_C: true,
     hdrs: ['xxhash.h'],
   },
 }

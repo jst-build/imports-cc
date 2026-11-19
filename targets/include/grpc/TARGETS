@@ -1,6 +1,6 @@
 {
   gpr_public_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'support/alloc.h',
       'support/atm_gcc_atomic.h',
@@ -38,11 +38,11 @@
       'impl/codegen/sync_posix.h',
       'impl/codegen/sync_windows.h',
     ],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   grpc_public_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'grpc_audit_logging.h',
       'grpc_crl_provider.h',
@@ -74,11 +74,11 @@
       'impl/propagation_bits.h',
       'impl/slice_type.h',
     ],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   grpc_public_event_engine_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'event_engine/endpoint_config.h',
       'event_engine/event_engine.h',
@@ -91,42 +91,42 @@
       'event_engine/slice_buffer.h',
       'event_engine/internal/slice_cast.h',
     ],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   grpc_secure_public_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['grpc_security.h'],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   event_engine_memory_allocator_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'event_engine/internal/memory_allocator_impl.h',
       'event_engine/memory_allocator.h',
       'event_engine/memory_request.h',
     ],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   slice_cast_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['event_engine/internal/slice_cast.h'],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   slice_buffer_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'event_engine/slice.h',
       'event_engine/slice_buffer.h',
     ],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   gpr_atm_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'support/atm.h',
       'support/atm_gcc_atomic.h',
@@ -137,30 +137,30 @@
       'impl/codegen/atm_gcc_sync.h',
       'impl/codegen/atm_windows.h',
     ],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   slice_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['slice.h'],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   census_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['census.h'],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   channel_arg_names_headers: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['impl/channel_arg_names.h'],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 
   grpc_core_credentials_header: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['credentials.h'],
-    stage: ['grpc'],
+    stage: 'grpc',
   },
 }

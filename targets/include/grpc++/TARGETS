@@ -1,6 +1,6 @@
 {
-  'grpc++_public_headers': {
-    type: @'rules//data:staged',
+  grpcxx_public_headers: {
+    type: '@rules//data:staged',
     srcs: [
       'alarm.h',
       'channel.h',
@@ -75,18 +75,18 @@
       'impl/codegen/sync_stream.h',
       'impl/codegen/time.h',
     ],
-    stage: ['grpc++'],
+    stage: 'grpc++',
   },
 
-  'grpc++_config_proto_headers': {
-    type: @'rules//data:staged',
+  grpcxx_config_proto_headers: {
+    type: '@rules//data:staged',
     srcs: ['impl/codegen/config_protobuf.h'],
-    stage: ['grpc++'],
+    stage: 'grpc++',
   },
 
-  'grpc++_codegen_proto_headers': {
-    type: @'rules//data:staged',
+  grpcxx_codegen_proto_headers: {
+    type: '@rules//data:staged',
     srcs: ['impl/codegen/proto_utils.h'],
-    stage: ['grpc++'],
+    stage: 'grpc++',
   },
 }
