@@ -1,9 +1,9 @@
 {
   // Real "generate.py" codegen, scoped to just this suite's own sources.
   gen_suite(suite_srcs): {
-    type: @'rules//shell:cmds',
+    type: '@rules//shell:cmds',
     deps: [
-      @'//tests/clar:generate_py',
+      '//tests/clar:generate_py',
       suite_srcs,
     ],
     cmds: [
@@ -26,27 +26,27 @@
   // so a source change only invalidates and reruns the suites it can actually
   // affect.
   test_binary(name, suite_srcs, clar_suite): {
-    type: @'rules//CC:binary',
-    name: [name],
-    'pure C': ['yes'],
+    type: '@rules//cc:binary',
+    name: name,
+    pure_C: true,
     srcs: [
-      @'//tests/clar:srcs',
-      @'//tests/libgit2:helper_srcs',
+      '//tests/clar:srcs',
+      '//tests/libgit2:helper_srcs',
       suite_srcs,
     ],
     // "//tests/libgit2:hdrs" (the full cross-suite header set) is needed since
     // a handful of suites "#include" a helper header from a sibling suite
     // directory (e.g. "apply_helpers.h" itself pulls in
     // "../merge/merge_helpers.h").
-    'private-hdrs': [
-      @'//tests/clar:hdrs',
-      @'//tests/clar/clar:hdrs',
-      @'//tests/libgit2:hdrs',
-      @'//src/util:util_private_headers',
-      @'//src/libgit2:libgit2_private_headers',
+    private_hdrs: [
+      '//tests/clar:hdrs',
+      '//tests/clar/clar:hdrs',
+      '//tests/libgit2:hdrs',
+      '//src/util:util_private_headers',
+      '//src/libgit2:libgit2_private_headers',
       clar_suite,
     ],
-    'private-defines': [
+    private_defines: [
       // See "launcher_script" below for why this reads a real absolute path
       // from the environment instead of a compiled-in one. Aborts with a clear
       // message rather than silently handing Clar a NULL if the binary is run
@@ -57,11 +57,11 @@
       '_FILE_OFFSET_BITS=64',
       'GIT_DEPRECATE_HARD',
     ],
-    'private-cflags': [
+    private_cflags: [
       '-Wno-array-bounds',
       '-Wno-missing-declarations',
     ],
-    'private-deps': [@'//:git2'],
+    private_deps: ['//:git2'],
   },
 
   // The "test.sh" launching a suite's compiled binary. "CLAR_TMP" and

@@ -1,10 +1,10 @@
 {
   git2_cli_unexported: {
-    type: @'rules//CC:binary',
+    type: '@rules//cc:binary',
     // Real upstream's own default (non-"dynamic" BUILD_CLI) output name -
     // matches LIBGIT2_FILENAME's default "git2".
-    name: ['git2'],
-    'pure C': ['yes'],
+    name: 'git2',
+    pure_C: true,
     srcs: [
       jst.glob('*.c'),
       'unix/sighandler.c',
@@ -12,10 +12,10 @@
     // Real upstream's CLI_INCLUDES is "src/util", "src/cli", "include" only
     // - it does not compile against "src/libgit2"'s own private headers,
     // just links its compiled objects in (via "private-deps" below).
-    'private-hdrs': [
+    private_hdrs: [
       jst.glob('*.h'),
-      @'//src/util:util_private_headers',
+      '//src/util:util_private_headers',
     ],
-    'private-deps': [@'//:git2'],
+    private_deps: ['//:git2'],
   },
 }

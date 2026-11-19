@@ -1,10 +1,10 @@
 {
   git2_zlib: {
-    type: @'rules//CC:library',
-    name: ['git2_zlib'],
-    'pure C': ['yes'],
-    'private-cflags': ['-Wno-implicit-fallthrough'],
-    'private-defines': ['NO_VIZ', 'STDC', 'NO_GZIP', 'HAVE_SYS_TYPES_H', 'HAVE_STDINT_H', 'HAVE_STDDEF_H'],
+    type: '@rules//cc:library',
+    name: 'git2_zlib',
+    pure_C: true,
+    private_cflags: ['-Wno-implicit-fallthrough'],
+    private_defines: ['NO_VIZ', 'STDC', 'NO_GZIP', 'HAVE_SYS_TYPES_H', 'HAVE_STDINT_H', 'HAVE_STDDEF_H'],
     srcs: [
       'adler32.c',
       'crc32.c',
@@ -17,7 +17,7 @@
       'zutil.c',
     ],
     hdrs: ['zlib.h'],
-    'private-hdrs': [
+    private_hdrs: [
       'crc32.h',
       'deflate.h',
       'gzguts.h',

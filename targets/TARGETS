@@ -1,73 +1,72 @@
 // Options supported by the libgit2 project
-local options_doc = {
-  OS: ['Operating system to build for.'],
-  ARCH: [|||
+local options = [
+  ['OS', 'Operating system to build for.'],
+  ['ARCH', |||
     The underlying architecture. Is taken as a default for "TARGET_ARCH".
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  HOST_ARCH: ['The architecture on which the build actions are carried out.'],
-  TARGET_ARCH: ['The architecture for which to build the binary.'],
-  TOOLCHAIN_CONFIG: [|||
+  ['HOST_ARCH', 'The architecture on which the build actions are carried out.'],
+  ['TARGET_ARCH', 'The architecture for which to build the binary.'],
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  CC: ['The C compiler to use.'],
-  CFLAGS: ['The C compiler flags to use.'],
-  ADD_CFLAGS: ['Additional C compiler flags.'],
-  CXX: ['The C++ compiler to use.'],
-  CXXFLAGS: ['The C++ compiler flags to use.'],
-  ADD_CXXFLAGS: ['Additional C++ compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ['Build as position independent code.'],
-  AR: ['The archiver to use.'],
-  DWP: ['The DWARF format packaging tool to use. Required by debug builds that enable debug fission.'],
-  ENV: [|||
+  ['CC', 'The C compiler to use.'],
+  ['CFLAGS', 'The C compiler flags to use.'],
+  ['ADD_CFLAGS', 'Additional C compiler flags.'],
+  ['CXX', 'The C++ compiler to use.'],
+  ['CXXFLAGS', 'The C++ compiler flags to use.'],
+  ['ADD_CXXFLAGS', 'Additional C++ compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['DWP', 'The DWARF format packaging tool to use. Required by debug builds that enable debug fission.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-  LIBGIT2_BUILD_SHARED: [|||
-    Boolean. Build a shared ("*.so") library instead of a static ("*.a")
-    one. Default "false".
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
   |||],
-  EXPERIMENTAL_SHA256: [|||
+  ['EXPERIMENTAL_SHA256', |||
     Boolean. Enable experimental SHA256 repository support. Default "false".
   |||],
-  BUILD_TESTS: [|||
+  ['BUILD_TESTS', |||
     Boolean. Build the "git2" test suite and add it to "INSTALL".
     Default "true".
   |||],
-  BUILD_CLI: [|||
+  ['BUILD_CLI', |||
     Boolean. Build the "git2" command-line tool and add it to "INSTALL".
     Default "true".
   |||],
-  USE_THREADS: [|||
+  ['USE_THREADS', |||
     Use threads for parallel processing when possible.
     Set to true/false for using pthreads (Defaults to true).
   |||],
-  USE_NSEC: [|||
+  ['USE_NSEC', |||
     Enable nanosecond precision timestamps. boolean. (Defaults to false).
   |||],
-  USE_SSH: [|||
-    "libssh2": link against libssh2 (open binding "libssh2").
+  ['USE_SSH', |||
+    "libssh2": link against libssh2 (binding "libssh2").
     "exec": shell out to the system "ssh" binary at runtime.
     false|null: Disable SSH support (default).
   |||],
-  USE_HTTPS: [|||
+  ['USE_HTTPS', |||
     true: use "WinHTTP" on Windows, or else "OpenSSL" (default)
     "OpenSSL": link against OpenSSL (open binding "ssl")
     "mbedTLS": link against mbedTLS (open binding "mbedtls")
@@ -77,7 +76,7 @@ local options_doc = {
     "WinHTTP": link against Windows' libwinhttp (from system)
     false|null: Disable HTTPS
   |||],
-  USE_SHA1: [|||
+  ['USE_SHA1', |||
     "CollisionDetection": build with the shipped SHA1DC implementation
       (default)
     "HTTPS": use whichever crypto provider the resolved "USE_HTTPS"
@@ -85,7 +84,7 @@ local options_doc = {
     <one of "USE_HTTPS"'s providers>: use that provider's SHA1
       implementation directly
   |||],
-  USE_SHA256: [|||
+  ['USE_SHA256', |||
     "Builtin": build with the shipped RFC 6234 implementation (the
       default when "USE_HTTPS" is disabled)
     "HTTPS": use whichever crypto provider the resolved "USE_HTTPS"
@@ -93,20 +92,20 @@ local options_doc = {
     <one of "USE_HTTPS"'s providers>: use that provider's SHA256
       implementation directly
   |||],
-  USE_GSSAPI: [|||
+  ['USE_GSSAPI', |||
     true: link against GSSAPI (open binding "gssapi"; auto-selects
       "GSS.framework" on Darwin internally, "gssapi" elsewhere)
     false|null: Disable GSS (default, since open binding "gssapi" isn't
       bound by default in this repo)
   |||],
-  USE_HTTP_PARSER: [|||
+  ['USE_HTTP_PARSER', |||
     "http-parser": link against the http-parser library (open binding
       "http_parser")
     "llhttp": link against llhttp (open binding "llhttp")
     "builtin"|null: compile and link the bundled llhttp (./deps/llhttp,
       default)
   |||],
-  REGEX_BACKEND: [|||
+  ['REGEX_BACKEND', |||
     "regcomp_l": compile against regcomp_l (from system)
     "regcomp": compile against regcomp (from system)
     "pcre": link against libpcre (open binding "pcre")
@@ -114,31 +113,37 @@ local options_doc = {
     "builtin"|null: compile and link the bundled PCRE2 (./deps/pcre2,
       default)
   |||],
-  USE_BUNDLED_ZLIB: [|||
+  ['USE_BUNDLED_ZLIB', |||
     true|"Bundled": compile and link the bundled zlib (./deps/zlib)
     false|null: link against zlib (open binding "zlib"), default
     "Chromium": not supported (x86_64 SSE4.2/CLMUL-optimized fork)
   |||],
-  DEBUG_POOL: ['boolean. Enable debug pool allocator.'],
-  DEBUG_STRICT_ALLOC: ['boolean. Enable strict allocator behavior.'],
-  DEBUG_STRICT_OPEN: ['boolean. Enable strict path validation on open.'],
-  DEPRECATE_HARD: [|||
+  ['DEBUG_POOL', 'boolean. Enable debug pool allocator.'],
+  ['DEBUG_STRICT_ALLOC', 'boolean. Enable strict allocator behavior.'],
+  ['DEBUG_STRICT_OPEN', 'boolean. Enable strict path validation on open.'],
+  ['DEPRECATE_HARD', |||
     Boolean. Exclude deprecated functions from the build entirely (as
     opposed to including but warning on them). Default "true".
   |||],
-  ENABLE_WERROR: ['boolean. Treat compiler warnings as errors. Default "false".'],
-  USE_NTLMCLIENT: [|||
+  ['ENABLE_WERROR', 'boolean. Treat compiler warnings as errors. Default "false".'],
+  ['USE_NTLMCLIENT', |||
     Enables NTLM authentication support. Compiles the bundled
       "./deps/ntlmclient", using "USE_HTTPS"'s resolved backend for
       crypto. Only available on non-Windows systems, and only when
       "USE_HTTPS" is enabled. Defaults to "true" when both hold, "false"
       otherwise.
   |||],
-  USE_ICONV: [|||
+  ['USE_ICONV', |||
     boolean. Use iconv for character conversion. Links "-liconv" (only
       takes effect on Darwin). (Defaults to false.)
   |||],
-};
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
 
 // Shared option resolution, used both by "git2_configured" (the library)
 // and "git2_cli_configured" (the CLI) - they compile against the same
@@ -158,13 +163,13 @@ local resolved_options() =
   local use_sha1 = jst.env('USE_SHA1', default='CollisionDetection');
   local use_sha256 = jst.env('USE_SHA256', default=(if use_https then 'HTTPS' else 'Builtin'));
   {
-    DEBUG_POOL: jst.env('DEBUG_POOL'),
-    DEBUG_STRICT_ALLOC: jst.env('DEBUG_STRICT_ALLOC'),
-    DEBUG_STRICT_OPEN: jst.env('DEBUG_STRICT_OPEN'),
+    DEBUG_POOL: $DEBUG_POOL,
+    DEBUG_STRICT_ALLOC: $DEBUG_STRICT_ALLOC,
+    DEBUG_STRICT_OPEN: $DEBUG_STRICT_OPEN,
     USE_THREADS: jst.env('USE_THREADS', default=true),
-    REGEX_BACKEND: jst.env('REGEX_BACKEND'),
-    USE_ICONV: jst.env('USE_ICONV'),
-    USE_NSEC: jst.env('USE_NSEC'),
+    REGEX_BACKEND: $REGEX_BACKEND,
+    USE_ICONV: $USE_ICONV,
+    USE_NSEC: $USE_NSEC,
     USE_SSH: jst.env('USE_SSH', default=false),
     USE_NTLMCLIENT: jst.env('USE_NTLMCLIENT', default=(os != 'windows' && use_https != false && use_https != null)),
     USE_GSSAPI:
@@ -208,9 +213,9 @@ local resolved_options() =
       else
         use_sha256,
     USE_HTTPS: use_https,
-    EXPERIMENTAL_SHA256: jst.env('EXPERIMENTAL_SHA256'),
-    USE_HTTP_PARSER: jst.env('USE_HTTP_PARSER'),
-    USE_BUNDLED_ZLIB: jst.env('USE_BUNDLED_ZLIB'),
+    EXPERIMENTAL_SHA256: $EXPERIMENTAL_SHA256,
+    USE_HTTP_PARSER: $USE_HTTP_PARSER,
+    USE_BUNDLED_ZLIB: $USE_BUNDLED_ZLIB,
   };
 
 {
@@ -219,9 +224,9 @@ local resolved_options() =
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs the libgit2 library into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Installs the libgit2 library into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
@@ -235,7 +240,7 @@ local resolved_options() =
       [['install_cc', '.']]
       + (if jst.env('BUILD_TESTS', default=true) then [
           ['libgit2_tests', 'bin'],
-          [@'//tests/resources:all', 'share'],
+          ['//tests/resources:all', 'share'],
         ]),
   },
 
@@ -250,32 +255,32 @@ local resolved_options() =
   TESTS: {
     type: 'configure',
     tainted: ['test'],
-    arguments_config: jst.keys(options_doc),
-    target: @'./tests:TESTS_unconfigured',
+    arguments_config: config_vars,
+    target: './tests:TESTS_unconfigured',
     config: resolved_options(),
   },
 
   git2: {
     type: 'export',
     target: 'git2_configured',
-    doc: ['The Git linkable library'],
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    doc: 'The Git linkable library',
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // The "git2" command-line tool.
   git2_cli: {
     type: 'export',
     target: 'git2_cli_configured',
-    doc: ['The git2 command-line tool.'],
-    flexible_config: jst.keys(options_doc),
-    config_doc: options_doc,
+    doc: 'The git2 command-line tool.',
+    flexible_config: config_vars,
+    config_doc: config_doc,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
   // this project into a single LOCALBASE-shaped tree.
   install_cc: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     arguments_config: ['BUILD_CLI', 'BUILD_TESTS'],
     targets:
       ['git2']
@@ -285,8 +290,8 @@ local resolved_options() =
 
   git2_configured: {
     type: 'configure',
-    arguments_config: jst.keys(options_doc),
-    target: @'./src:libgit2',
+    arguments_config: config_vars,
+    target: './src:libgit2',
     config: resolved_options(),
   },
 
@@ -297,8 +302,8 @@ local resolved_options() =
   // the same shared function).
   git2_cli_configured: {
     type: 'configure',
-    arguments_config: jst.keys(options_doc),
-    target: @'./src/cli:git2_cli_unexported',
+    arguments_config: config_vars,
+    target: './src/cli:git2_cli_unexported',
     config: resolved_options(),
   },
 
@@ -326,8 +331,8 @@ local resolved_options() =
   // The Clar test binary that needs an absolute path to test resources.
   libgit2_tests_real: {
     type: 'configure',
-    arguments_config: jst.keys(options_doc),
-    target: @'./tests/libgit2:clar_tests_all',
+    arguments_config: config_vars,
+    target: './tests/libgit2:clar_tests_all',
     config: resolved_options(),
   },
 }

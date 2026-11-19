@@ -94,7 +94,7 @@
       'types.h',
       'version.h',
       'worktree.h',
-      @'//src/libgit2:experimental.h',
+      '//src/libgit2:experimental.h',
     ],
   },
 }

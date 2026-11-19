@@ -13,13 +13,13 @@ jst install -o .local
 For a local installation with bundled dependencies (source-built
 BoringSSL/zlib, no system TLS/compression libraries needed), run:
 ```
-jst -C bundled.json install -o .local
+jst install -C bundled.json -o .local
 ```
 
 ## How to import this Repository
 
 To import `libgit2` to your repository, add the following code to the
-*imports section* of your `repos.in.json` and run `jst-lock` to generate the
+*imports section* of your `repos.in.json` and run `jst lock` to generate the
 final repository lock-file
 
 ```jsonc
@@ -38,7 +38,7 @@ final repository lock-file
 
 The provided targets are either producing an installation directory
 (`{bin,lib,include}`) or a build dependency target, to be consumed via the
-`deps` field of `//CC:binary` and `//CC:library` rules.
+`deps` field of `//cc:binary` and `//cc:library` rules.
 
 Available targets are:
 
@@ -60,7 +60,7 @@ Available targets are:
 | `HOST_ARCH` | The architecture on which the build actions are carried out. |
 | `TARGET_ARCH` | The architecture for which to build the binary. |
 | `TOOLCHAIN_CONFIG` | The toolchain configuration. Use field `FAMILY` to specify the compiler family. |
-| `DEBUG` | Map enabling and configuring the debug version. Specify a map that is logically true (e.g., non-null, non-empty map) to enable debug mode. |
+| `DEBUG` | Either `true` to build the debug version, or a map enabling and configuring the debug version. |
 | `CC` | The C compiler to use. |
 | `CFLAGS` | The C compiler flags to use. |
 | `ADD_CFLAGS` | Additional C compiler flags. |
@@ -71,7 +71,7 @@ Available targets are:
 | `ENV` | Map from strings to strings. The build environment to be used for build actions. Typically used to include an unusual value of `PATH`. |
 | `LOCALBASE` | Use this localbase for building against system libs (e.g., `"/usr"`). |
 | `PKG_CONFIG_ARGS` | Additional `pkg-config` arguments (e.g. `"--define-prefix"` or `"--static"`) |
-| `LIBGIT2_BUILD_SHARED` | Boolean. Default `false`. Build a shared (`*.so`) library instead of a static (`*.a`) one. |
+| `BUILD_SHARED` | Boolean. Build all libraries as shared libraries. Default `false`. |
 | `BUILD_CLI` | Boolean. Default `true`. Build the `git2` command-line tool and add it to `INSTALL`. |
 | `BUILD_TESTS` | Boolean. Default `true`. Build the `git2` test suite and add it to `INSTALL`. |
 | `DEPRECATE_HARD` | Boolean. Default `true`. Exclude deprecated functions from the build entirely. |
@@ -80,15 +80,21 @@ Available targets are:
 > This list is generated — run `jst describe` for the always-current,
 > authoritative version.
 
+> **Example:** Build all libraries as shared libraries:
+> ```sh
+> jst install -o .local -DBUILD_SHARED
+> ```
+
 ### Feature flags
 
 libgit2 exposes a number of additional flags to select optional backends
 and platform capabilities, mirroring upstream libgit2's own
 `CMakeLists.txt` options. Most backends are compiled from a bundled copy
 or link against the system; the rest need an *open binding*, and only
-`zlib` and `ssl` are bound by default — for anything else, add the import
-yourself and pass it as a remap (see
-[Repository Remapping](#repository-remapping) below).
+`zlib`, `ssl` and `libssh2` are bound by default (and can be rebound, see
+[Repository Remapping](#repository-remapping) below). Any other backend
+needs an additional binding of the `libgit2` repository, since `"rebind"` can
+only replace existing bindings.
 
 | Flag | Accepted values | Default | Required bindings |
 |-|-|-|-|
@@ -111,14 +117,24 @@ yourself and pass it as a remap (see
 
 ## Repository Remapping
 
-This repository can be imported with its dependencies remapped:
+This repository can be imported with its toolchain remapped and its
+dependencies rebound:
 
-- `toolchain`: The toolchain used to build libgit2. (default: [system
-  toolchain](https://github.com/jst-build/toolchains-cc/blob/system/README.md))
-- `zlib`: The zlib dependency.
-- `ssl`: The SSL dependency.
+- `toolchain` (remap): The toolchain used to build libgit2. (default:
+  [system toolchain](https://github.com/jst-build/toolchains-cc/blob/system/README.md))
+- `zlib` (rebind): The zlib dependency. (default: system zlib, via
+  pkg-config)
+- `ssl` (rebind): The SSL dependency, which must provide `ssl` and `crypto`
+  targets. (default: system OpenSSL, via pkg-config)
+- `libssh2` (rebind): The libssh2 dependency, only needed for
+  `USE_SSH="libssh2"`. (default: system libssh2, via pkg-config) Otherwise,
+  it can be dropped during import with `"rebind": {"libssh2": null}`.
 
-> Note that if you remap the dependencies with libraries built from source, it
+The dependencies are bindings of the `libgit2` repository itself, all bound
+to the local `system_deps` repository by default. Use `"rebind"` to point them
+at other, already imported repositories.
+
+> Note that if you rebind the dependencies to libraries built from source, it
 > is recommended to build them with the same toolchain (see [bundled.in.json](./bundled.in.json)).
 
 **Example:** Import with a different toolchain and zlib dependency:
@@ -128,10 +144,8 @@ This repository can be imported with its dependencies remapped:
   { // ...
     "repos": [{
       "alias": "libgit2",
-      "map": {
-        "toolchain": "my-custom-toolchain",
-        "zlib": "my-zlib-built-with-mycustom-toolchain"
-      }
+      "remap": {"toolchain": "my-custom-toolchain"},
+      "rebind": {"zlib": "my-zlib-built-with-mycustom-toolchain"}
     }]
   }
   // ...

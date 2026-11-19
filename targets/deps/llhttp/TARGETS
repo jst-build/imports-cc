@@ -1,9 +1,9 @@
 {
   git2_llhttp: {
-    type: @'rules//CC:library',
-    name: ['git2_llhttp'],
-    'pure C': ['yes'],
-    'private-cflags': ['-Wno-unused-parameter', '-Wno-missing-declarations'],
+    type: '@rules//cc:library',
+    name: 'git2_llhttp',
+    pure_C: true,
+    private_cflags: ['-Wno-unused-parameter', '-Wno-missing-declarations'],
     srcs: [
       'api.c',
       'http.c',

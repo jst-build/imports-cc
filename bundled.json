@@ -17,7 +17,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/rules-cc",
         "branch": "master",
-        "commit": "9279f494cf11696d4ad28ad33480e1edfafb92c2",
+        "commit": "889fdd1f0d055589671cedb5b7694a35ad45e60c",
         "subdir": "rules"
       }
     },
@@ -26,7 +26,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/toolchains-cc.git",
         "branch": "system",
-        "commit": "c6ab89cb0f54ecf9dc7e7e37384466e81e9b09b4",
+        "commit": "5322682e189fa9344d1f83281fb53c850ca73af7",
         "subdir": "targets"
       }
     },
@@ -49,7 +49,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "zlib/v1.3.1",
-        "commit": "bed9d827862863261b547d6ae45bfb4079102e4f",
+        "commit": "3352985a4a74c02f7498e72e297309cddd792ad8",
         "subdir": "targets"
       }
     },
@@ -70,7 +70,6 @@
     "ssl/rules": {
       "repository": "toolchain",
       "target_root": "ssl/config",
-      "rule_root": "toolchain",
       "bindings": {
         "base": "toolchain"
       }
@@ -80,7 +79,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "boringssl/v0.20260803.0",
-        "commit": "11cd6b9d74ca3e8fbf5a981380a7ad41e26285e5",
+        "commit": "70d46f21c6c31a72ab6532565edde96e51637e1f",
         "subdir": "config"
       }
     },
@@ -89,7 +88,48 @@
         "type": "git",
         "repository": "https://github.com/jst-build/imports-cc.git",
         "branch": "boringssl/v0.20260803.0",
-        "commit": "11cd6b9d74ca3e8fbf5a981380a7ad41e26285e5",
+        "commit": "70d46f21c6c31a72ab6532565edde96e51637e1f",
+        "subdir": "targets"
+      }
+    },
+    "libssh2": {
+      "repository": {
+        "type": "archive",
+        "content": "195bab2e61fcbd405597cb952177206ecefcde2e",
+        "fetch": "https://github.com/libssh2/libssh2/releases/download/libssh2-1.11.1/libssh2-1.11.1.tar.xz",
+        "sha256": "9954cb54c4f548198a7cbebad248bdc87dd64bd26185708a294b2b50771e3769",
+        "sha512": "8322b54a522b0cbbb07916d29ec045c08f8ed94bd8abb5e524038640e90a317667a25be46d95b62b101ed726ade0a51a90fb246cf34c045c38f927f4e439e431",
+        "subdir": "libssh2-1.11.1"
+      },
+      "target_root": "libssh2/targets",
+      "bindings": {
+        "rules": "libssh2/rules",
+        "ssl": "ssl",
+        "zlib": "zlib"
+      }
+    },
+    "libssh2/rules": {
+      "repository": "toolchain",
+      "target_root": "libssh2/config",
+      "bindings": {
+        "base": "toolchain"
+      }
+    },
+    "libssh2/config": {
+      "repository": {
+        "type": "git",
+        "repository": "https://github.com/jst-build/imports-cc.git",
+        "branch": "libssh2/v1.11.1",
+        "commit": "4b59539dbaf357b23292836efb17c15e244cd9f3",
+        "subdir": "config"
+      }
+    },
+    "libssh2/targets": {
+      "repository": {
+        "type": "git",
+        "repository": "https://github.com/jst-build/imports-cc.git",
+        "branch": "libssh2/v1.11.1",
+        "commit": "4b59539dbaf357b23292836efb17c15e244cd9f3",
         "subdir": "targets"
       }
     },
@@ -105,14 +145,14 @@
       "target_root": "libgit2/targets",
       "bindings": {
         "rules": "libgit2/rules",
+        "ssl": "ssl",
         "zlib": "zlib",
-        "ssl": "ssl"
+        "libssh2": "libssh2"
       }
     },
     "libgit2/rules": {
       "repository": "toolchain",
       "target_root": "libgit2/config",
-      "rule_root": "toolchain",
       "bindings": {
         "base": "toolchain"
       }
