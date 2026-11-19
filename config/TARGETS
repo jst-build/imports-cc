@@ -1,14 +1,14 @@
-local toolchain_config = jst.env('TOOLCHAIN_CONFIG', default={});
-local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
-
 {
-  defaults: {
-    type: @'//CC:defaults',
+  // C/C++ options: project-wide flags on top of the toolchain's options
+  cc_opts: {
+    type: '//cc:options',
     arguments_config: ['TOOLCHAIN_CONFIG'],
-    base: [@'base//CC:defaults'],
-    ADD_CXXFLAGS:
+    base: '@base//:cc_opts',
+    add_cxxflags:
+      local config = jst.env('TOOLCHAIN_CONFIG', default={});
+      local family = jst.get('FAMILY', config, default='unknown');
       ['-std=c++20']
-      + if compiler_family == 'gnu' then
+      + if family == 'gnu' then
         [
           '-Wall',
           '-Wextra',
@@ -26,7 +26,7 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
           '-Wwrite-strings',
           '-DNOMINMAX',
         ]
-      else if compiler_family == 'msvc' then
+      else if family == 'msvc' then
         [
           '/W3',
           '/bigobj',
@@ -44,7 +44,7 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
           '/D_ENABLE_EXTENDED_ALIGNED_STORAGE',
           '-ignore:4221',
         ]
-      else if compiler_family == 'clang-cl' then
+      else if family == 'clang-cl' then
         [
           '/W3',
           '/DNOMINMAX',
@@ -53,7 +53,7 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
           '/D_SCL_SECURE_NO_WARNINGS',
           '/D_ENABLE_EXTENDED_ALIGNED_STORAGE',
         ]
-      else if compiler_family == 'clang' then
+      else if family == 'clang' then
         [
           '-Wall',
           '-Wextra',
@@ -109,5 +109,15 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
           '-Wwrite-strings',
           '-DNOMINMAX',
         ],
+  },
+
+  // further options needed by the rules used here, taken from the toolchain
+  sh_opts: {
+    type: '//shell:options',
+    base: '@base//:sh_opts',
+  },
+  patch_opts: {
+    type: '//patch:options',
+    base: '@base//:patch_opts',
   },
 }

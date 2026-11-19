@@ -1,25 +1,12 @@
 {
   "main": "absl",
   "repositories": {
-    "config": {
-      "repository": {
-        "type": "file",
-        "path": "config"
-      }
-    },
-    "targets": {
-      "repository": {
-        "type": "file",
-        "path": "targets"
-      }
-    },
     "rules": {
       "repository": "toolchain",
-      "target_root": "config",
-      "rule_root": "toolchain",
       "bindings": {
         "base": "toolchain"
-      }
+      },
+      "target_root": "config"
     },
     "patches": {
       "repository": {
@@ -39,11 +26,11 @@
           "https://storage.googleapis.com/grpc-bazel-mirror/github.com/abseil/abseil-cpp/archive/20240722.0.tar.gz"
         ]
       },
-      "target_root": "targets",
       "bindings": {
         "rules": "rules",
         "patches": "patches"
-      }
+      },
+      "target_root": "targets"
     },
     "toolchain": {
       "repository": "toolchain/rules",
@@ -55,7 +42,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/rules-cc",
         "branch": "master",
-        "commit": "9279f494cf11696d4ad28ad33480e1edfafb92c2",
+        "commit": "889fdd1f0d055589671cedb5b7694a35ad45e60c",
         "subdir": "rules"
       }
     },
@@ -64,8 +51,20 @@
         "type": "git",
         "repository": "https://github.com/jst-build/toolchains-cc.git",
         "branch": "system",
-        "commit": "c6ab89cb0f54ecf9dc7e7e37384466e81e9b09b4",
+        "commit": "5322682e189fa9344d1f83281fb53c850ca73af7",
         "subdir": "targets"
+      }
+    },
+    "config": {
+      "repository": {
+        "type": "file",
+        "path": "config"
+      }
+    },
+    "targets": {
+      "repository": {
+        "type": "file",
+        "path": "targets"
       }
     }
   }

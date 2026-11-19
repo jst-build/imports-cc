@@ -9,12 +9,9 @@
     }
   ],
   "repositories": {
-    "config": {"repository": {"type": "file", "path": "config"}},
-    "targets": {"repository": {"type": "file", "path": "targets"}},
     "rules": {
       "repository": "toolchain",
-      "target_root": "config",
-      "rule_root": "toolchain",
+      "local_target_root": "config",
       "bindings": {"base": "toolchain"}
     },
     "patches": {"repository": {"type": "file", "path": "patches"}},
@@ -30,7 +27,7 @@
           "https://storage.googleapis.com/grpc-bazel-mirror/github.com/abseil/abseil-cpp/archive/20240722.0.tar.gz"
         ]
       },
-      "target_root": "targets",
+      "local_target_root": "targets",
       "bindings": {"rules": "rules", "patches": "patches"}
     }
   }
