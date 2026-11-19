@@ -1,0 +1,21 @@
+{
+  // C/C++ options: project-wide flags on top of the toolchain's options
+  cc_opts: {
+    type: '//cc:options',
+    base: '@base//:cc_opts',
+    add_cxxflags: [
+      '-std=c++11',
+      '-pthread',
+      '-Wall',
+      '-Wextra',
+      '-Wno-unused-parameter',
+      '-Wno-missing-field-initializers',
+    ],
+  },
+
+  // further options needed by the rules used here, taken from the toolchain
+  sh_opts: {
+    type: '//shell:options',
+    base: '@base//:sh_opts',
+  },
+}
