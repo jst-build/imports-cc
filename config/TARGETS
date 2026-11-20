@@ -1,16 +1,16 @@
-local os = jst.env('OS', default='linux');
-local debug = jst.env('DEBUG', default=false);
-local toolchain_config = jst.env('TOOLCHAIN_CONFIG', default={});
-local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
-
 {
-  defaults: {
-    type: @'//CC:defaults',
-    arguments_config: ['OS', 'TOOLCHAIN_CONFIG', 'DEBUG', 'ENABLE_BZip2', 'HIDE_SYMBOLS'],
-    base: [@'base//CC:defaults'],
-    ADD_CFLAGS:
+  // C/C++ options: project-wide flags on top of the toolchain's options
+  cc_opts: {
+    type: '//cc:options',
+    arguments_config: ['OS', 'TOOLCHAIN_CONFIG', 'DEBUG', 'HIDE_SYMBOLS'],
+    base: '@base//:cc_opts',
+    add_cflags:
+      local os = jst.env('OS', default='linux');
+      local debug = jst.env('DEBUG', default=false);
+      local config = jst.env('TOOLCHAIN_CONFIG', default={});
+      local family = jst.get('FAMILY', config, default='unknown');
       ['-DHAVE_CONFIG_H']
-      + (if (compiler_family == 'gnu') || (compiler_family == 'clang') then
+      + (if (family == 'gnu') || (family == 'clang') then
            ['-Wall', '-Wformat', '-Wformat-security']
            + if debug then
              [
@@ -23,11 +23,11 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
              ])
       + (if os == 'darwin' then
            ['-ffunction-sections -fdata-sections'])
-      + (if compiler_family == 'xlc_r' then
+      + (if family == 'xlc_r' then
            ['-qflag=e:e', '-qformat=sec']
            + if debug then
              ['-qhalt=w', '-g', '-qflag=w:w', '-qinfo=pro:use'])
-      + (if compiler_family == 'msvc' then
+      + (if family == 'msvc' then
            ['/Oi']
            + (if debug then
                 [
@@ -42,19 +42,22 @@ local compiler_family = jst.get('FAMILY', toolchain_config, default='unknown');
                   '/w14706',
                 ])
            + ['-D_CRT_SECURE_NO_DEPRECATE'])
-      + (if (compiler_family == 'mingw') then
+      + (if (family == 'mingw') then
            ['-D__USE_MINGW_ANSI_STDIO', '-D__MINGW_USE_VC2005_COMPAT'])
       + (if (os == 'hp-ux') then
            ['-D_XOPEN_SOURCE=500']
          else if (os == 'mac') then
            ['-Wno-deprecated-declarations'])
-      + if compiler_family != 'msvc' then
-        if jst.env('HIDE_SYMBOLS') then
-          if compiler_family == 'clang' then
-            ['-D__LIBARCHIVE_ENABLE_VISIBILITY']
-          else if compiler_family == 'gnu' then
-            ['-D__LIBARCHIVE_ENABLE_VISIBILITY']
-          else if compiler_family == 'intel' then
-            ['-D__LIBARCHIVE_ENABLE_VISIBILITY'],
+      // As upstream's CMakeLists.txt: compile everything with hidden
+      // visibility, exporting only the API (__LA_DECL).
+      + (if $HIDE_SYMBOLS
+            && (family == 'clang' || family == 'gnu' || family == 'intel') then
+           ['-fvisibility=hidden', '-D__LIBARCHIVE_ENABLE_VISIBILITY']),
+  },
+
+  // further options needed by the rules used here, taken from the toolchain
+  sh_opts: {
+    type: '//shell:options',
+    base: '@base//:sh_opts',
   },
 }

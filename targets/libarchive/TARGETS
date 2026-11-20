@@ -35,7 +35,8 @@
     ],
     target: 'config_header',
     config:
-      local compiler_family = jst.get('FAMILY', jst.env('TOOLCHAIN_CONFIG', default={}));
+      local config = jst.env('TOOLCHAIN_CONFIG', default={});
+      local family = jst.get('FAMILY', config);
       local sys_hdrs = [
         'zlib.h',
         'bzlib.h',
@@ -153,62 +154,62 @@
         defines1:
           [
             ['__LIBARCHIVE_CONFIG_H_INCLUDED', 1],
-            ['HAVE_LIBZ', jst.env('ENABLE_ZLIB')],
-            ['HAVE_LIBBZ2', jst.env('ENABLE_BZip2')],
-            ['HAVE_LIBLZMA', jst.env('ENABLE_LZMA')],
-            ['HAVE_LIBLZO2', jst.env('ENABLE_LZO')],
-            ['HAVE_LIBLZ4', jst.env('ENABLE_LZ4')],
-            ['HAVE_LIBMBEDCRYPTO', jst.env('ENABLE_MBEDTLS')],
-            ['HAVE_LIBNETTLE', jst.env('ENABLE_NETTLE')],
-            ['HAVE_LIBMD', jst.env('ENABLE_LIBMD')],
-            ['HAVE_LIBCRYPTO', jst.env('ENABLE_OPENSSL')],
-            ['HAVE_LIBXML2', jst.env('ENABLE_LIBXML2')],
-            ['HAVE_LIBEXPAT', jst.env('ENABLE_EXPAT')],
-            ['HAVE_LIBPCREPOSIX', jst.env('ENABLE_PCREPOSIX')],
-            ['HAVE_LIBPCRE2POSIX', jst.env('ENABLE_PCRE2POSIX')],
-            ['HAVE_LIBPCRE', jst.env('ENABLE_PCRE')],
-            ['HAVE_LIBPCRE2', jst.env('ENABLE_PCRE2')],
-            ['HAVE_LIBGCC', jst.env('ENABLE_LIBGCC')],
-            ['HAVE_LIBACL', jst.env('ENABLE_ACL')],
-            ['HAVE_LIBRICHACL', jst.env('ENABLE_RICHACL')],
+            ['HAVE_LIBZ', $ENABLE_ZLIB],
+            ['HAVE_LIBBZ2', $ENABLE_BZip2],
+            ['HAVE_LIBLZMA', $ENABLE_LZMA],
+            ['HAVE_LIBLZO2', $ENABLE_LZO],
+            ['HAVE_LIBLZ4', $ENABLE_LZ4],
+            ['HAVE_LIBMBEDCRYPTO', $ENABLE_MBEDTLS],
+            ['HAVE_LIBNETTLE', $ENABLE_NETTLE],
+            ['HAVE_LIBMD', $ENABLE_LIBMD],
+            ['HAVE_LIBCRYPTO', $ENABLE_OPENSSL],
+            ['HAVE_LIBXML2', $ENABLE_LIBXML2],
+            ['HAVE_LIBEXPAT', $ENABLE_EXPAT],
+            ['HAVE_LIBPCREPOSIX', $ENABLE_PCREPOSIX],
+            ['HAVE_LIBPCRE2POSIX', $ENABLE_PCRE2POSIX],
+            ['HAVE_LIBPCRE', $ENABLE_PCRE],
+            ['HAVE_LIBPCRE2', $ENABLE_PCRE2],
+            ['HAVE_LIBGCC', $ENABLE_LIBGCC],
+            ['HAVE_LIBACL', $ENABLE_ACL],
+            ['HAVE_LIBRICHACL', $ENABLE_RICHACL],
           ]
-          + (if (jst.env('OS') == 'interix') then
+          + (if ($OS == 'interix') then
                [['_ALL_SOURCE', 1]]
-             else if (jst.env('OS') == 'solaris') then
+             else if ($OS == 'solaris') then
                [
                  ['_POSIX_PTHREAD_SEMANTICS', 1],
                  ['__EXTENSIONS__', 1],
                ]
-             else if (jst.env('OS') == 'linux') then
+             else if ($OS == 'linux') then
                [['_GNU_SOURCE', 1]]
-             else if (jst.env('OS') == 'nonstop') then
+             else if ($OS == 'nonstop') then
                [['_TANDEM_SOURCE', 1]])
-          + (if jst.env('ENABLE_XATTR') then
-               if jst.env('OS') == 'darwin' then
+          + (if $ENABLE_XATTR then
+               if $OS == 'darwin' then
                  [['ARCHIVE_XATTR_DARWIN', 1]]
-               else if (jst.env('OS') == 'bsd') then
+               else if ($OS == 'bsd') then
                  [['ARCHIVE_XATTR_FREEBSD', 1]]
-               else if (jst.env('OS') == 'linux') then
+               else if ($OS == 'linux') then
                  [['ARCHIVE_XATTR_LINUX', 1]])
-          + (if jst.env('OS') == 'darwin' then
-               (if jst.env('ENABLE_ACL') || jst.env('ENABLE_RICHACL') then
+          + (if $OS == 'darwin' then
+               (if $ENABLE_ACL || $ENABLE_RICHACL then
                   [['ARCHIVE_ACL_DARWIN', 1]])
-             else if jst.env('OS') == 'bsd' then
-               (if jst.env('ENABLE_ACL') then
-                  if (jst.env('USE_NFS4')) then
+             else if $OS == 'bsd' then
+               (if $ENABLE_ACL then
+                  if ($USE_NFS4) then
                     [['ARCHIVE_ACL_FREEBSD_NFS4']]
                   else
                     [['ARCHIVE_ACL_FREEBSD']])
-             else if jst.env('OS') == 'sunos' then
-               (if jst.env('ENABLE_ACL') then
-                  if jst.env('USE_NFS4') then
+             else if $OS == 'sunos' then
+               (if $ENABLE_ACL then
+                  if $USE_NFS4 then
                     [['ARCHIVE_ACL_SUNOS_NFS4']]
                   else
                     [['ARCHIVE_ACL_SUNOS']])
-             else if (jst.env('OS') == 'linux') then
+             else if ($OS == 'linux') then
                [
-                 ['ARCHIVE_ACL_LIBACL', jst.env('ENABLE_ACL')],
-                 ['ARCHIVE_ACL_LIBRICHACL', jst.env('ENABLE_RICHACL')],
+                 ['ARCHIVE_ACL_LIBACL', $ENABLE_ACL],
+                 ['ARCHIVE_ACL_LIBRICHACL', $ENABLE_RICHACL],
                ]),
         have_cfile:
           [
@@ -283,41 +284,41 @@
             ['HAVE_WINCRYPT_H', 'wincrypt.h'],
             ['HAVE_WINIOCTL_H', 'winioctl.h'],
           ]
-          + (if jst.env('ENABLE_ZLIB') then
+          + (if $ENABLE_ZLIB then
                [['HAVE_ZLIB_H', 'zlib.h']])
-          + (if jst.env('ENABLE_OPENSSL') then
+          + (if $ENABLE_OPENSSL then
                [['HAVE_OPENSSL_EVP_H', 'openssl/evp.h']])
-          + (if jst.env('ENABLE_BZip2') then
+          + (if $ENABLE_BZip2 then
                [['HAVE_BZLIB_H', 'bzlib.h']])
-          + (if jst.env('ENABLE_LZMA') then
+          + (if $ENABLE_LZMA then
                [['HAVE_LZMA_H', 'lzma.h']])
-          + (if jst.env('ENABLE_LZO') then
+          + (if $ENABLE_LZO then
                [
                  ['HAVE_LZO_LZOCONF_H', 'lzo/lzoconf.h'],
                  ['HAVE_LZO_LZO1X_H', 'lzo/lzo1x.h'],
                ])
-          + (if jst.env('ENABLE_LIBB2') then
+          + (if $ENABLE_LIBB2 then
                [['HAVE_BLAKE2_H', 'blake.h']])
-          + (if jst.env('ENABLE_LZ4') then
+          + (if $ENABLE_LZ4 then
                [
                  ['HAVE_LZ4_H', 'lz4.h'],
                  ['HAVE_LZ4HC_H', 'lz4hc.h'],
                ])
-          + (if jst.env('ENABLE_ZSTD') then
+          + (if $ENABLE_ZSTD then
                [['HAVE_ZSTD_H', 'zstd.h']])
-          + (if jst.env('ENABLE_PCREPOSIX') then
+          + (if $ENABLE_PCREPOSIX then
                [['HAVE_PCREPOSIX_H', 'pcreposix.h']])
-          + (if jst.env('ENABLE_PCRE2POSIX') then
+          + (if $ENABLE_PCRE2POSIX then
                [['HAVE_PCRE2POSIX_H', 'pcre2posix.h']])
-          + (if jst.env('ENABLE_CNG') then
+          + (if $ENABLE_CNG then
                [['HAVE_BCRYPT_H', 'bcrypt.h']])
-          + (if jst.env('ENABLE_MBEDTLS') then
+          + (if $ENABLE_MBEDTLS then
                [
                  ['HAVE_MBEDTLS_AES_H', 'mbedtls/aes.h'],
                  ['HAVE_MBEDTLS_MD_H', 'mbedtls/md.h'],
                  ['HAVE_MBEDTLS_PKCS5_H', 'mbedtls/pkcs5.h'],
                ])
-          + (if jst.env('ENABLE_NETTLE') then
+          + (if $ENABLE_NETTLE then
                [
                  ['HAVE_NETTLE_AES_H', 'nettle/aes.h'],
                  ['HAVE_NETTLE_HMAC_H', 'nettle/hmac.h'],
@@ -326,24 +327,24 @@
                  ['HAVE_NETTLE_RIPEMD160_H', 'nettle/ripemd160.h'],
                  ['HAVE_NETTLE_SHA_H', 'nettle/sha.h'],
                ])
-          + (if jst.env('ENABLE_ICONV') then
+          + (if $ENABLE_ICONV then
                [
                  ['HAVE_ICONV_H', 'iconv.h'],
                  ['HAVE_LOCALCHARSET_H', 'localcharset.h'],
                ])
-          + (if jst.env('ENABLE_LIBXML2') then
+          + (if $ENABLE_LIBXML2 then
                [
                  ['HAVE_LIBXML_XMLREADER_H', 'libxml/xmlreader.h'],
                  ['HAVE_LIBXML_XMLWRITER_H', 'libxml/xmlwriter.h'],
                ])
-          + (if jst.env('ENABLE_EXPAT') then
+          + (if $ENABLE_EXPAT then
                [['HAVE_EXPAT_H', 'expat.h']]),
         have_csymbol:
-          (if jst.env('ENABLE_ZLIB') && jst.env('OS') == 'windows' && compiler_family != 'cygwin' then
+          (if $ENABLE_ZLIB && $OS == 'windows' && family != 'cygwin' then
              [['ZLIB_WINAPI', ['ZLIB_WINAPI', ['zlib.h']]]])
-          + (if jst.env('ENABLE_LIBB2') then
+          + (if $ENABLE_LIBB2 then
                [['HAVE_LIBB2', ['blake2sp_init', 'blake2.h']]])
-          + (if jst.env('ENABLE_ZSTD') then
+          + (if $ENABLE_ZSTD then
                [
                  ['HAVE_LIBZSTD', ['ZSTD_decompressStream', ['zstd.h']]],
                  ['HAVE_LIBZSTD_compressStream', ['ZSTD_compressStream', ['zstd.h']]],
@@ -353,7 +354,7 @@
             ['HAVE_WORKING_FS_IOC_GETFLAGS', ['FS_IOC_GETFLAGS', ['sys/ioctl.h', 'linux/fs.h']]],
             ['SAFE_TO_DEFINE_EXTENSIONS', ['__EXTENSIONS__', sys_hdrs]],
           ]
-          + (if jst.env('ENABLE_ICONV') then
+          + (if $ENABLE_ICONV then
                [['HAVE_LOCALE_CHARSET', ['locale_charset', sys_hdrs]]])
           + [
             ['HAVE__CrtSetReportMode', ['_CrtSetReportMode', ['crtdbg.h']]],
@@ -444,7 +445,7 @@
             ['HAVE_LOCALTIME_S', ['localtime_s', ['time.h']]],
             ['HAVE__MKGMTIME', ['_mkgmtime', ['time.h']]],
           ]
-          + (if jst.env('OS') != 'linux' then
+          + (if $OS != 'linux' then
                [['HAVE_LCHMOD', ['lchmod', sys_hdrs]]])
           + [
             ['HAVE_CYGWIN_CONV_PATH', ['cygwin_conv_path', sys_hdrs]],
@@ -458,9 +459,9 @@
             ['HAVE_WMEMMOVE', ['wmemmove', sys_hdrs]],
           ]
           + [
-            ['HAVE_STRUCT_VFSCONF', ['vfsconf', ['sys/typesh', 'sys/mount.h']]],
-            ['HAVE_STRUCT_XVFSCONF', ['xvfsconf', ['sys/typesh', 'sys/mount.h']]],
-            ['HAVE_STRUCT_STATFS', ['statfs', ['sys/typesh', 'sys/mount.h']]],
+            ['HAVE_STRUCT_VFSCONF', ['vfsconf', ['sys/types.h', 'sys/mount.h']]],
+            ['HAVE_STRUCT_XVFSCONF', ['xvfsconf', ['sys/types.h', 'sys/mount.h']]],
+            ['HAVE_STRUCT_STATFS', ['statfs', ['sys/types.h', 'sys/mount.h']]],
             ['HAVE_READDIR_R', ['readdir_r', ['dirent.h']]],
             ['HAVE_DIRFD', ['dirfd', ['dirent.h']]],
             ['HAVE_READLINKAT', ['readlinkat', ['fcntl.h', 'unistd.h']]],
@@ -502,17 +503,17 @@
             ['HAVE_STRUCT_STATVFS_F_IOSIZE', ['((struct statvfs*)NULL)->f_iosize', sys_hdrs]],
             ['HAVE_SYS_TIME_H', ['((struct tm*)NULL)->tm_sec', sys_hdrs]],
           ]
-          + (if jst.env('ENABLE_OPENSSL') then
+          + (if $ENABLE_OPENSSL then
                [['HAVE_PKCS5_PBKDF2_HMAC_SHA1', ['PKCS5_PBKDF2_HMAC_SHA1', sys_hdrs]]])
-          + (if jst.env('ENABLE_LZMA') then
+          + (if $ENABLE_LZMA then
                [['HAVE_LZMA_STREAM_ENCODER_MT', ['lzma_stream_encoder_mt', ['lzma.h']]]])
-          + (if jst.env('ENABLE_XATTR') then
+          + (if $ENABLE_XATTR then
                [
                  ['HAVE_DECL_EXTATTR_NAMESPACE_USER', ['EXTATTR_NAMESPACE_USER', ['sys/types.h', 'sys/extattr.h']]],
                  ['HAVE_DECL_XATTR_NOFOLLOW', ['XATTR_NOFOLLOW', ['sys/xattr.h']]],
                ])
-          + (if jst.env('ENABLE_XATTR') then
-               if jst.env('OS') == 'darwin' then
+          + (if $ENABLE_XATTR then
+               if $OS == 'darwin' then
                  [
                    ['HAVE_FGETXATTR', ['fgetxattr', sys_hdrs]],
                    ['HAVE_FLISTXATTR', ['flistxattr', sys_hdrs]],
@@ -521,7 +522,7 @@
                    ['HAVE_LISTXATTR', ['listxattr', sys_hdrs]],
                    ['HAVE_SETXATTR', ['setxattr', sys_hdrs]],
                  ]
-               else if jst.env('OS') == 'bsd' then
+               else if $OS == 'bsd' then
                  [
                    ['HAVE_EXTATTR_GET_FD', ['extattr_get_fd', sys_hdrs]],
                    ['HAVE_EXTATTR_GET_FILE', ['extattr_get_file', sys_hdrs]],
@@ -532,7 +533,7 @@
                    ['HAVE_EXTATTR_SET_FD', ['extattr_set_fd', sys_hdrs]],
                    ['HAVE_EXTATTR_SET_LINK', ['extattr_set_link', sys_hdrs]],
                  ]
-               else if (jst.env('OS') == 'linux') then
+               else if ($OS == 'linux') then
                  [
                    ['HAVE_FGETXATTR', ['fgetxattr', sys_hdrs]],
                    ['HAVE_FLISTXATTR', ['flistxattr', sys_hdrs]],
@@ -543,7 +544,7 @@
                    ['HAVE_LLISTXATTR', ['llistxattr', sys_hdrs]],
                    ['HAVE_LSETXATTR', ['lsetxattr', sys_hdrs]],
                  ])
-          + (if jst.env('ENABLE_ACL') then
+          + (if $ENABLE_ACL then
                [
                  ['HAVE_ACL', ['acl', sys_hdrs]],
                  ['HAVE_FACL', ['facl', sys_hdrs]],
@@ -627,7 +628,7 @@
             ['ARCHIVE_CRYPTO_SHA384_LIBSYSTEM', ['archive_sha384_ctx', ['CommonCrypto/CommonDigest.h']]],
             ['ARCHIVE_CRYPTO_SHA512_LIBSYSTEM', ['archive_sha512_ctx', ['CommonCrypto/CommonDigest.h']]],
           ]
-          + (if jst.env('ENABLE_MBEDTLS') then
+          + (if $ENABLE_MBEDTLS then
                [
                  ['ARCHIVE_CRYPTO_MD5_MBEDTLS', ['archive_md5_ctx', ['mbedtls/md5.h']]],
                  ['ARCHIVE_CRYPTO_RMD160_MBEDTLS', ['archive_rmd160_ctx', ['mbedtls/ripemd160.h']]],
@@ -636,7 +637,7 @@
                  ['ARCHIVE_CRYPTO_SHA384_MBEDTLS', ['archive_sha384_ctx', ['mbedtls/sha512.h']]],
                  ['ARCHIVE_CRYPTO_SHA512_MBEDTLS', ['archive_sha512_ctx', ['mbedtls/sha512.h']]],
                ])
-          + (if jst.env('ENABLE_NETTLE') then
+          + (if $ENABLE_NETTLE then
                [
                  ['ARCHIVE_CRYPTO_MD5_NETTLE', ['archive_md5_ctx', ['nettle/md5.h']]],
                  ['ARCHIVE_CRYPTO_RMD160_NETTLE', ['archive_rmd160_ctx', ['nettle/ripemd160.h']]],
@@ -645,7 +646,7 @@
                  ['ARCHIVE_CRYPTO_SHA384_NETTLE', ['archive_sha384_ctx', ['nettle/sha.h']]],
                  ['ARCHIVE_CRYPTO_SHA512_NETTLE', ['archive_sha512_ctx', ['nettle/sha.h']]],
                ])
-          + (if jst.env('ENABLE_OPENSSL') then
+          + (if $ENABLE_OPENSSL then
                [
                  ['ARCHIVE_CRYPTO_MD5_OPENSSL', ['archive_md5_ctx', ['openssl/evp.h', 'openssl/opensslv.h']]],
                  ['ARCHIVE_CRYPTO_RMD160_OPENSSL', ['archive_rmd160_ctx', ['openssl/evp.h', 'openssl/opensslv.h']]],
@@ -654,7 +655,7 @@
                  ['ARCHIVE_CRYPTO_SHA384_OPENSSL', ['archive_sha384_ctx', ['openssl/evp.h', 'openssl/opensslv.h']]],
                  ['ARCHIVE_CRYPTO_SHA512_OPENSSL', ['archive_sha512_ctx', ['openssl/evp.h', 'openssl/opensslv.h']]],
                ])
-          + (if jst.env('ENABLE_LIBMD') then
+          + (if $ENABLE_LIBMD then
                [
                  ['ARCHIVE_CRYPTO_MD5_LIBMD', ['archive_md5_ctx', ['md5.h']]],
                  ['ARCHIVE_CRYPTO_RMD160_LIBMD', ['archive_rmd160_ctx', ['ripemd.h']]],
@@ -662,7 +663,7 @@
                  ['ARCHIVE_CRYPTO_SHA256_LIBMD', ['archive_sha256_ctx', ['sha256.h']]],
                  ['ARCHIVE_CRYPTO_SHA512_LIBMD', ['archive_sha512_ctx', ['sha512.h']]],
                ])
-          + (if jst.env('OS') == 'windows' && compiler_family != 'cygwin' then
+          + (if $OS == 'windows' && family != 'cygwin' then
                [
                  ['ARCHIVE_CRYPTO_MD5_WIN', ['CALG_MD5', ['windows.h', 'wincrypt.h']]],
                  ['ARCHIVE_CRYPTO_SHA1_WIN', ['CALG_SHA1', ['windows.h', 'wincrypt.h']]],
@@ -683,15 +684,15 @@
           ['SIZEOF_WCHAR_T', ['wchar_t', [1, 2, 4, 8, 16]]],
         ],
         defines:
-          (if !jst.env('ENABLE_LZMA') then
+          (if !$ENABLE_LZMA then
              [['HAVE_LZMA_STREAM_ENCODER_MT', '0']])
-          + (if jst.env('OS') == 'windows' then
+          + (if $OS == 'windows' then
                [
                  ['id_t', 'unsigned long'],
                  ['mode_t', 'int'],
                  ['off_t', 'long long'],
                ]
-               + if compiler_family == 'mingw' then
+               + if family == 'mingw' then
                  [
                    ['gid_t', 'short'],
                    ['uid_t', 'short'],
@@ -705,38 +706,38 @@
   },
 
   config_header: {
-    type: @'rules//CC/auto:config',
-    name: ['config.h'],
-    guard: ['INCLUDE_archive_config_h__'],
+    type: '@rules//cc/auto:config',
+    name: 'config.h',
+    guard: 'INCLUDE_archive_config_h__',
     deps: [
-      @'//src:archive_acl',
-      @'//src:archive_bzip2',
-      @'//src:archive_crypt',
-      @'//src:archive_crypto',
-      @'//src:archive_libb2',
-      @'//src:archive_libgcc',
-      @'//src:archive_libmd',
-      @'//src:archive_libxml2',
-      @'//src:archive_lz4',
-      @'//src:archive_lzma',
-      @'//src:archive_lzo',
-      @'//src:archive_lzstd',
-      @'//src:archive_mbedtls',
-      @'//src:archive_nettle',
-      @'//src:archive_pcre',
-      @'//src:archive_pcre2',
-      @'//src:archive_pcre2posix',
-      @'//src:archive_pcreposix',
-      @'//src:archive_pthread',
-      @'//src:archive_regex',
-      @'//src:archive_richacl',
-      @'//src:archive_xattr',
-      @'//src:archive_zlib',
+      '//src:archive_acl',
+      '//src:archive_bzip2',
+      '//src:archive_crypt',
+      '//src:archive_crypto',
+      '//src:archive_libb2',
+      '//src:archive_libgcc',
+      '//src:archive_libmd',
+      '//src:archive_libxml2',
+      '//src:archive_lz4',
+      '//src:archive_lzma',
+      '//src:archive_lzo',
+      '//src:archive_lzstd',
+      '//src:archive_mbedtls',
+      '//src:archive_nettle',
+      '//src:archive_pcre',
+      '//src:archive_pcre2',
+      '//src:archive_pcre2posix',
+      '//src:archive_pcreposix',
+      '//src:archive_pthread',
+      '//src:archive_regex',
+      '//src:archive_richacl',
+      '//src:archive_xattr',
+      '//src:archive_zlib',
     ],
   },
 
   libarchive_csources: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'archive_acl.c',
       'archive_blake2s_ref.c',
@@ -873,7 +874,7 @@
   },
 
   libarchive_public_hheaders: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'archive.h',
       'archive_entry.h',
@@ -881,7 +882,7 @@
   },
 
   libarchive_private_hheaders: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'archive_acl_private.h',
       'archive_blake2.h',
@@ -923,40 +924,46 @@
   },
 
   libarchive: {
-    type: @'rules//CC:library',
-    name: ['archive'],
-    'pkg-name': ['libarchive'],
-    'pure C': ['yes'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'archive',
+    pkg_name: 'libarchive',
+    shared: $BUILD_SHARED,
+    version: '13.7.7',
+    pkg_version: '3.7.7',
+    soversion: '13',
+    pure_C: true,
     srcs: ['libarchive_csources'],
     hdrs: ['libarchive_public_hheaders'],
-    'private-hdrs': [
+    private_hdrs: [
       'config.h',
       'libarchive_public_hheaders',
       'libarchive_private_hheaders',
     ],
-    deps: [
-      @'//src:archive_acl',
-      @'//src:archive_bzip2',
-      @'//src:archive_crypt',
-      @'//src:archive_crypto',
-      @'//src:archive_hidden_symbols',
-      @'//src:archive_libb2',
-      @'//src:archive_libgcc',
-      @'//src:archive_libmd',
-      @'//src:archive_libxml2',
-      @'//src:archive_lz4',
-      @'//src:archive_lzma',
-      @'//src:archive_lzo',
-      @'//src:archive_lzstd',
-      @'//src:archive_mbedtls',
-      @'//src:archive_nettle',
-      @'//src:archive_pcre',
-      @'//src:archive_pcreposix',
-      @'//src:archive_pthread',
-      @'//src:archive_regex',
-      @'//src:archive_richacl',
-      @'//src:archive_xattr',
-      @'//src:archive_zlib',
+    // Feature toggles carrying the external libraries; the public headers
+    // don't expose any of them.
+    private_deps: [
+      '//src:archive_acl',
+      '//src:archive_bzip2',
+      '//src:archive_crypt',
+      '//src:archive_crypto',
+      '//src:archive_libb2',
+      '//src:archive_libgcc',
+      '//src:archive_libmd',
+      '//src:archive_libxml2',
+      '//src:archive_lz4',
+      '//src:archive_lzma',
+      '//src:archive_lzo',
+      '//src:archive_lzstd',
+      '//src:archive_mbedtls',
+      '//src:archive_nettle',
+      '//src:archive_pcre',
+      '//src:archive_pcreposix',
+      '//src:archive_pthread',
+      '//src:archive_regex',
+      '//src:archive_richacl',
+      '//src:archive_xattr',
+      '//src:archive_zlib',
     ],
   },
 }

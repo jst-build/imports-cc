@@ -1,25 +1,21 @@
 {
   "main": "libarchive",
   "repositories": {
-    "config": {
+    "system_deps": {
       "repository": {
         "type": "file",
-        "path": "config"
-      }
-    },
-    "targets": {
-      "repository": {
-        "type": "file",
-        "path": "targets"
+        "path": "system_deps"
+      },
+      "bindings": {
+        "rules": "toolchain"
       }
     },
     "rules": {
       "repository": "toolchain",
-      "target_root": "config",
-      "rule_root": "toolchain",
       "bindings": {
         "base": "toolchain"
-      }
+      },
+      "target_root": "config"
     },
     "libarchive": {
       "repository": {
@@ -30,14 +26,15 @@
         "sha512": "cce6eecfcd33d228bd1b1162a90bad63750adb53ac4edcaed34e2fdc30b6ba211cf1fd25d4b8761373949ceec266478b09bd70ffa4e374803a29e8573d6d149e",
         "subdir": "libarchive-3.7.7"
       },
-      "target_root": "targets",
       "bindings": {
         "rules": "rules",
-        "zlib": "zlib",
-        "ssl": "ssl",
-        "bzip2": "bzip2",
-        "lzma": "lzma"
-      }
+        "bzip2": "system_deps",
+        "lzma": "system_deps",
+        "ssl": "system_deps",
+        "zlib": "system_deps",
+        "zstd": "system_deps"
+      },
+      "target_root": "targets"
     },
     "toolchain": {
       "repository": "toolchain/rules",
@@ -49,7 +46,7 @@
         "type": "git",
         "repository": "https://github.com/jst-build/rules-cc",
         "branch": "master",
-        "commit": "9279f494cf11696d4ad28ad33480e1edfafb92c2",
+        "commit": "889fdd1f0d055589671cedb5b7694a35ad45e60c",
         "subdir": "rules"
       }
     },
@@ -58,68 +55,20 @@
         "type": "git",
         "repository": "https://github.com/jst-build/toolchains-cc.git",
         "branch": "system",
-        "commit": "c6ab89cb0f54ecf9dc7e7e37384466e81e9b09b4",
+        "commit": "5322682e189fa9344d1f83281fb53c850ca73af7",
         "subdir": "targets"
       }
     },
-    "zlib": {
-      "repository": "zlib/targets",
-      "bindings": {
-        "rules": "toolchain"
-      }
-    },
-    "zlib/targets": {
+    "config": {
       "repository": {
-        "type": "git",
-        "repository": "https://github.com/jst-build/imports-cc.git",
-        "branch": "zlib/system",
-        "commit": "6f69a312bea0e0b57a118b4e770a2931dae996e3",
-        "subdir": "targets"
+        "type": "file",
+        "path": "config"
       }
     },
-    "ssl": {
-      "repository": "ssl/targets",
-      "bindings": {
-        "rules": "toolchain"
-      }
-    },
-    "ssl/targets": {
+    "targets": {
       "repository": {
-        "type": "git",
-        "repository": "https://github.com/jst-build/imports-cc.git",
-        "branch": "ssl/system",
-        "commit": "62b2f750ef62aa84ff92b810ff72e4b8488e28a8",
-        "subdir": "targets"
-      }
-    },
-    "bzip2": {
-      "repository": "bzip2/targets",
-      "bindings": {
-        "rules": "toolchain"
-      }
-    },
-    "bzip2/targets": {
-      "repository": {
-        "type": "git",
-        "repository": "https://github.com/jst-build/imports-cc.git",
-        "branch": "bzip2/system",
-        "commit": "abc1f52b1f412852ffbfb06132040f989aa11534",
-        "subdir": "targets"
-      }
-    },
-    "lzma": {
-      "repository": "lzma/targets",
-      "bindings": {
-        "rules": "toolchain"
-      }
-    },
-    "lzma/targets": {
-      "repository": {
-        "type": "git",
-        "repository": "https://github.com/jst-build/imports-cc.git",
-        "branch": "lzma/system",
-        "commit": "27921e312ee5f56e3effb6ca5338b08189b60b5c",
-        "subdir": "targets"
+        "type": "file",
+        "path": "targets"
       }
     }
   }
