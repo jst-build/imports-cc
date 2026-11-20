@@ -71,12 +71,14 @@
       'HAVE_OPENSSL_SRP',
       'HAVE_SSL_CTX_SET_QUIC_METHOD',
       'HAVE_QUICHE_CONN_SET_QLOG_FD',
+      'HAVE_RAND_EGD',
     ],
     target: 'curl_config_h_gen',
     config:
-      local compiler_family = jst.get('FAMILY', jst.env('TOOLCHAIN_CONFIG', default={}));
+      local config = jst.env('TOOLCHAIN_CONFIG', default={});
+      local family = jst.get('FAMILY', config);
       local sys_hdrs =
-        (if jst.env('OS') == 'windows' then
+        (if $OS == 'windows' then
            ['windows.h', 'ws2tcpip.h', 'winsock2.h'])
         + [
           'sys/filio.h',
@@ -133,7 +135,7 @@
           'utime.h',
           'process.h',
         ]
-        + (if jst.env('CURL_USE_GSSAPI') then
+        + (if $CURL_USE_GSSAPI then
              ['gssapi/gssapi.h', 'gssapi/gssapi_generic.h', 'gssapi/gssapi_krb5.h']);
       {
         defines1:
@@ -147,20 +149,20 @@
             ['STDC_HEADERS', 1],
             ['HAVE_VARIADIC_MACROS_C99', 1],
             ['HAVE_VARIADIC_MACROS_GCC', 1],
-            ['HAVE_RAND_EGD', jst.env('HAVE_RAND_EGD')],
-            ['HAVE_BORINGSSL', jst.env('HAVE_BORINGSSL')],
-            ['HAVE_AWSLC', jst.env('HAVE_AWSLC')],
-            ['HAVE_LIBZ', jst.env('USE_ZLIB')],
+            ['HAVE_RAND_EGD', $HAVE_RAND_EGD],
+            ['HAVE_BORINGSSL', $HAVE_BORINGSSL],
+            ['HAVE_AWSLC', $HAVE_AWSLC],
+            ['HAVE_LIBZ', $USE_ZLIB],
           ]
-          + (if jst.env('ENABLE_THREADED_RESOLVER') then
-               if jst.env('OS') == 'windows' then
+          + (if $ENABLE_THREADED_RESOLVER then
+               if $OS == 'windows' then
                  [['USE_THREADS_WIN32', 1]]
                else
                  [
                    ['USE_THREADS_POSIX', 1],
                    ['HAVE_PTHREAD_H', 1],
                  ])
-          + (if jst.env('HTTP_ONLY') then
+          + (if $HTTP_ONLY then
                [
                  ['CURL_DISABLE_DICT', 1],
                  ['CURL_DISABLE_FILE', 1],
@@ -178,109 +180,109 @@
                  ['CURL_DISABLE_TFTP', 1],
                ]
              else
-               (if jst.env('CURL_DISABLE_DICT') then
+               (if $CURL_DISABLE_DICT then
                   [['CURL_DISABLE_DICT', 1]])
-               + (if jst.env('CURL_DISABLE_FILE') then
+               + (if $CURL_DISABLE_FILE then
                     [['CURL_DISABLE_FILE', 1]])
-               + (if jst.env('CURL_DISABLE_FTP') then
+               + (if $CURL_DISABLE_FTP then
                     [['CURL_DISABLE_FTP', 1]])
-               + (if jst.env('CURL_DISABLE_GOPHER') then
+               + (if $CURL_DISABLE_GOPHER then
                     [['CURL_DISABLE_GOPHER', 1]])
-               + (if jst.env('CURL_DISABLE_IMAP') then
+               + (if $CURL_DISABLE_IMAP then
                     [['CURL_DISABLE_IMAP', 1]])
-               + (if jst.env('CURL_DISABLE_LDAP') then
+               + (if $CURL_DISABLE_LDAP then
                     [['CURL_DISABLE_LDAP', 1]])
-               + (if jst.env('CURL_DISABLE_LDAPS') then
+               + (if $CURL_DISABLE_LDAPS then
                     [['CURL_DISABLE_LDAPS', 1]])
-               + (if jst.env('CURL_DISABLE_MQTT') then
+               + (if $CURL_DISABLE_MQTT then
                     [['CURL_DISABLE_MQTT', 1]])
-               + (if jst.env('CURL_DISABLE_POP3') then
+               + (if $CURL_DISABLE_POP3 then
                     [['CURL_DISABLE_POP3', 1]])
-               + (if jst.env('CURL_DISABLE_RTSP') then
+               + (if $CURL_DISABLE_RTSP then
                     [['CURL_DISABLE_RTSP', 1]])
-               + (if jst.env('CURL_DISABLE_SMB') then
+               + (if $CURL_DISABLE_SMB then
                     [['CURL_DISABLE_SMB', 1]])
-               + (if jst.env('CURL_DISABLE_SMTP') then
+               + (if $CURL_DISABLE_SMTP then
                     [['CURL_DISABLE_SMTP', 1]])
-               + (if jst.env('CURL_DISABLE_TELNET') then
+               + (if $CURL_DISABLE_TELNET then
                     [['CURL_DISABLE_TELNET', 1]])
-               + (if jst.env('CURL_DISABLE_TFTP') then
+               + (if $CURL_DISABLE_TFTP then
                     [['CURL_DISABLE_TFTP', 1]]))
           + [
-            ['USE_ARES', jst.env('ENABLE_ARES')],
-            ['CURL_DISABLE_ALTSVC', jst.env('CURL_DISABLE_ALTSVC')],
-            ['CURL_DISABLE_COOKIES', jst.env('CURL_DISABLE_COOKIES')],
-            ['CURL_DISABLE_NTLM', jst.env('CURL_DISABLE_NTLM')],
-            ['CURL_DISABLE_DOH', jst.env('CURL_DISABLE_DOH')],
-            ['CURL_DISABLE_GETOPTIONS', jst.env('CURL_DISABLE_GETOPTIONS')],
-            ['CURL_DISABLE_HSTS', jst.env('CURL_DISABLE_HSTS')],
-            ['CURL_DISABLE_MIME', jst.env('CURL_DISABLE_MIME')],
-            ['CURL_DISABLE_NETRC', jst.env('CURL_DISABLE_NETRC')],
-            ['CURL_DISABLE_PARSEDATE', jst.env('CURL_DISABLE_PARSEDATE')],
-            ['CURL_DISABLE_PROGRESS_METER', jst.env('CURL_DISABLE_PROGRESS_METER')],
-            ['CURL_DISABLE_SHUFFLE_DNS', jst.env('CURL_DISABLE_SHUFFLE_DNS')],
-            ['CURL_DISABLE_SOCKETPAIR', jst.env('CURL_DISABLE_SOCKETPAIR')],
-            ['ENABLE_IPV6', jst.env('ENABLE_IPV6')],
-            ['CURL_DISABLE_OPENSSL_AUTO_LOAD_CONFIG', jst.env('CURL_DISABLE_OPENSSL_AUTO_LOAD_CONFIG')],
-            ['USE_NGHTTP2', jst.env('USE_NGHTTP2')],
-            ['HAVE_LIBIDN2', jst.env('USE_LIBIDN2')],
-            ['HAVE_BROTLI', jst.env('USE_BROTLI')],
-            ['HAVE_ZSTD', jst.env('CURL_ZSTD')],
-            ['CURL_CA_FALLBACK', jst.env('CURL_CA_FALLBACK')],
+            ['USE_ARES', $ENABLE_ARES],
+            ['CURL_DISABLE_ALTSVC', $CURL_DISABLE_ALTSVC],
+            ['CURL_DISABLE_COOKIES', $CURL_DISABLE_COOKIES],
+            ['CURL_DISABLE_NTLM', $CURL_DISABLE_NTLM],
+            ['CURL_DISABLE_DOH', $CURL_DISABLE_DOH],
+            ['CURL_DISABLE_GETOPTIONS', $CURL_DISABLE_GETOPTIONS],
+            ['CURL_DISABLE_HSTS', $CURL_DISABLE_HSTS],
+            ['CURL_DISABLE_MIME', $CURL_DISABLE_MIME],
+            ['CURL_DISABLE_NETRC', $CURL_DISABLE_NETRC],
+            ['CURL_DISABLE_PARSEDATE', $CURL_DISABLE_PARSEDATE],
+            ['CURL_DISABLE_PROGRESS_METER', $CURL_DISABLE_PROGRESS_METER],
+            ['CURL_DISABLE_SHUFFLE_DNS', $CURL_DISABLE_SHUFFLE_DNS],
+            ['CURL_DISABLE_SOCKETPAIR', $CURL_DISABLE_SOCKETPAIR],
+            ['ENABLE_IPV6', $ENABLE_IPV6],
+            ['CURL_DISABLE_OPENSSL_AUTO_LOAD_CONFIG', $CURL_DISABLE_OPENSSL_AUTO_LOAD_CONFIG],
+            ['USE_NGHTTP2', $USE_NGHTTP2],
+            ['HAVE_LIBIDN2', $USE_LIBIDN2],
+            ['HAVE_BROTLI', $USE_BROTLI],
+            ['HAVE_ZSTD', $CURL_ZSTD],
+            ['CURL_CA_FALLBACK', $CURL_CA_FALLBACK],
           ]
-          + (if jst.env('CURL_ENABLE_SSL') then
+          + (if $CURL_ENABLE_SSL then
                [
                  ['USE_OPENSSL', 1],
                  ['SSL_ENABLED', 1],
                ])
-          + (if jst.env('USE_NGTCP2') then
-               if jst.env('CURL_ENABLE_SSL') then
+          + (if $USE_NGTCP2 then
+               if $CURL_ENABLE_SSL then
                  [
                    ['USE_NGTCP2', 1],
                    ['USE_NGHTTP3', 1],
                  ]
                else
                  jst.fail('libcurl: ngtcp2 requires OpenSSL/BoringSSL.'))
-          + (if jst.env('USE_QUICHE') then
-               if jst.env('USE_NGTCP2') then
+          + (if $USE_QUICHE then
+               if $USE_NGTCP2 then
                  jst.fail('libcurl: only one HTTP/3 backend can be selected, but both quiche and ngtcp2 given.')
                else
                  [
-                   ['HAVE_SSL_CTX_SET_QUIC_METHOD', jst.env('HAVE_SSL_CTX_SET_QUIC_METHOD')],
+                   ['HAVE_SSL_CTX_SET_QUIC_METHOD', $HAVE_SSL_CTX_SET_QUIC_METHOD],
                    ['USE_QUICHE', 1],
-                   ['HAVE_QUICHE_CONN_SET_QLOG_FD', jst.env('HAVE_QUICHE_CONN_SET_QLOG_FD')],
+                   ['HAVE_QUICHE_CONN_SET_QLOG_FD', $HAVE_QUICHE_CONN_SET_QLOG_FD],
                  ])
-          + (if jst.env('USE_MSH3') then
-               if jst.env('USE_NGTCP2') || jst.env('USE_QUICHE') then
+          + (if $USE_MSH3 then
+               if $USE_NGTCP2 || $USE_QUICHE then
                  jst.fail('libcurl: only one HTTP/3 backend can be selected, but both msh3 and ngtcp2 or quiche given.')
                else
                  [['USE_MSH3', 1]])
-          + (if !jst.env('CURL_DISABLE_SRP') && jst.env('HAVE_OPENSSL_SRP') then
+          + (if !$CURL_DISABLE_SRP && $HAVE_OPENSSL_SRP then
                [['USE_TLS_SRP', 1]])
           + [
-            ['USE_LIBPSL', jst.env('CURL_USE_LIBPSL')],
-            ['USE_LIBSSH2', jst.env('CURL_USE_LIBSSH2')],
+            ['USE_LIBPSL', $CURL_USE_LIBPSL],
+            ['USE_LIBSSH2', $CURL_USE_LIBSSH2],
           ]
-          + (if jst.env('CURL_USE_LIBSSH') then
-               if !jst.env('CURL_USE_LIBSSH2') then
+          + (if $CURL_USE_LIBSSH then
+               if !$CURL_USE_LIBSSH2 then
                  [['USE_LIBSSH', 1]])
-          + (if jst.env('CURL_USE_GSSAPI') then
+          + (if $CURL_USE_GSSAPI then
                [
                  ['HAVE_GSSAPI', 1],
                  ['HAVE_GSSHEIMDAL', 1],
                ])
           + [
-            ['USE_WIN32_LARGE_FILES', jst.env('OS') == 'windows'],
-            ['HAVE_SOCKADDR_IN6_SIN6_SCOPE_ID', jst.env('ENABLE_IPV6') && jst.env('OS') != 'windows'],
+            ['USE_WIN32_LARGE_FILES', $OS == 'windows'],
+            ['HAVE_SOCKADDR_IN6_SIN6_SCOPE_ID', $ENABLE_IPV6 && $OS != 'windows'],
           ]
-          + (if jst.env('USE_GNU_STRERROR_R') then
+          + (if $USE_GNU_STRERROR_R then
                [['HAVE_GLIBC_STRERROR_R', 1]]
              else
                [['HAVE_POSIX_STRERROR_R', 1]])
-          + (if compiler_family == 'clang' then
-               if jst.env('OS') == 'mac' then
+          + (if family == 'clang' then
+               if $OS == 'mac' then
                  [['HAVE_BUILTIN_AVAILABLE', 1]]
-               else if jst.env('OS') == 'android' then
+               else if $OS == 'android' then
                  [['HAVE_BUILTIN_AVAILABLE', 1]])
           + [
             ['HAVE_SA_FAMILY_T', 1],
@@ -327,38 +329,38 @@
             ['HAVE_UTIME_H', 'utime.h'],
             ['HAVE_ATOMIC', 'stdatomic.h'],
           ]
-          + (if jst.env('CURL_USE_GSSAPI') then
+          + (if $CURL_USE_GSSAPI then
                [
                  ['HAVE_GSSAPI_GSSAPI_GENERIC_H', 'gssapi/gssapi_generic.h'],
                  ['HAVE_GSSAPI_GSSAPI_H', 'gssapi/gssapi.h'],
                  ['HAVE_GSSAPI_GSSAPI_KRB5_H', 'gssapi/gssapi_krb5.h'],
                ]),
         have_csymbol:
-          (if jst.env('CURL_ENABLE_SSL') && !jst.env('HAVE_RAND_EGD') then
+          (if $CURL_ENABLE_SSL && !$HAVE_RAND_EGD then
              [['HAVE_RAND_EGD', ['RAND_egd', sys_hdrs]]])
-          + (if jst.env('CURL_ENABLE_SSL') && !jst.env('HAVE_BORINGSSL') then
+          + (if $CURL_ENABLE_SSL && !$HAVE_BORINGSSL then
                [['HAVE_BORINGSSL', ['OPENSSL_IS_BORINGSSL', ['openssl/base.h']]]])
-          + (if jst.env('CURL_ENABLE_SSL') && !jst.env('HAVE_AWSLC') then
+          + (if $CURL_ENABLE_SSL && !$HAVE_AWSLC then
                [['HAVE_AWSLC', ['OPENSSL_IS_AWSLC', ['openssl/base.h']]]])
-          + (if jst.env('USE_QUICHE') then
-               if jst.env('USE_NGTCP2') then
+          + (if $USE_QUICHE then
+               if $USE_NGTCP2 then
                  jst.fail('libcurl: only one HTTP/3 backend can be selected, but both quiche and ngtcp2 given.')
                else
-                 if !jst.env('HAVE_SSL_CTX_SET_QUIC_METHOD') then
+                 if !$HAVE_SSL_CTX_SET_QUIC_METHOD then
                    [['HAVE_SSL_CTX_SET_QUIC_METHOD', ['SSL_CTX_set_quic_method', ['openssl/ssl.h']]]])
-          + (if jst.env('USE_QUICHE') then
-               if jst.env('USE_NGTCP2') then
+          + (if $USE_QUICHE then
+               if $USE_NGTCP2 then
                  jst.fail('libcurl: only one HTTP/3 backend can be selected, but both quiche and ngtcp2 given.')
                else
-                 if !jst.env('HAVE_QUICHE_CONN_SET_QLOG_FD') then
+                 if !$HAVE_QUICHE_CONN_SET_QLOG_FD then
                    [['HAVE_QUICHE_CONN_SET_QLOG_FD', ['quiche_conn_set_qlog_fd', ['quiche.h']]]])
-          + (if !jst.env('HAVE_SSL_SET0_WBIO') then
+          + (if !$HAVE_SSL_SET0_WBIO then
                [['HAVE_SSL_SET0_WBIO', ['SSL_set0_wbio', ['openssl/ssl.h']]]])
-          + (if !jst.env('HAVE_OPENSSL_SRP') && !jst.env('CURL_DISABLE_SRP') then
+          + (if !$HAVE_OPENSSL_SRP && !$CURL_DISABLE_SRP then
                [['HAVE_OPENSSL_SRP', ['SSL_CTX_set_srp_username', ['openssl/ssl.h']]]])
-          + (if jst.env('OS') == 'windows' then
+          + (if $OS == 'windows' then
                [['USE_WIN32_CRYPTO', ['CryptAcquireContext', ['windows.h', 'wincrypt.h']]]])
-          + (if jst.env('ENABLE_UNIX_SOCKETS') && jst.env('OS') != 'windows' then
+          + (if $ENABLE_UNIX_SOCKETS && $OS != 'windows' then
                [['USE_UNIX_SOCKETS', ['((struct sockaddr_un*)NULL)->sun_path', sys_hdrs]]])
           + [
             ['HAVE_FNMATCH', ['fnmatch', sys_hdrs]],
@@ -416,13 +418,13 @@
             ['HAVE_SENDMSG', ['sendmsg', sys_hdrs]],
             ['HAVE_SOCKETPAIR', ['socketpair', sys_hdrs]],
           ]
-          + (if compiler_family == 'msvc' then
+          + (if family == 'msvc' then
                [['HAVE_SNPRINTF', ['snprintf', ['stdio.h']]]])
-          + (if jst.env('OS') == 'linux' then
+          + (if $OS == 'linux' then
                [['HAVE_FSETXATTR_5', ['fsetxattr', sys_hdrs]]]
-             else if jst.env('OS') == 'windows' then
+             else if $OS == 'windows' then
                [['HAVE_FSETXATTR_5', ['fsetxattr', sys_hdrs]]]
-             else if jst.env('OS') == 'mac' then
+             else if $OS == 'mac' then
                [['HAVE_FSETXATTR_6', ['fsetxattr', sys_hdrs]]])
           + [
             ['HAVE_IOCTLSOCKET', ['ioctlsocket', ['windows.h', 'winsock2.h']]],
@@ -452,41 +454,41 @@
         defines:
           [[
             'OS',
-            if jst.env('OS') == 'windows' then
-              (if jst.env('TARGET_ARCH') == 'x86' then
+            if $OS == 'windows' then
+              (if $TARGET_ARCH == 'x86' then
                  '"i386-pc-win32"'
-               else if jst.env('TARGET_ARCH') == 'x86_64' then
+               else if $TARGET_ARCH == 'x86_64' then
                  '"x86_64-pc-win32"'
-               else if jst.env('TARGET_ARCH') == 'arm' then
+               else if $TARGET_ARCH == 'arm' then
                  '"thumbv7a-pc-win32"'
-               else if jst.env('TARGET_ARCH') == 'arm64' then
+               else if $TARGET_ARCH == 'arm64' then
                  '"aarch64-pc-win32"'
                else
                  '"unknown-pc-win32"')
-            else if jst.env('OS') == 'linux' then
+            else if $OS == 'linux' then
               jst.join(
-                (if jst.env('TARGET_ARCH') == 'x86' then
+                (if $TARGET_ARCH == 'x86' then
                    ['"i386']
-                 else if jst.env('TARGET_ARCH') == 'x86_64' then
+                 else if $TARGET_ARCH == 'x86_64' then
                    ['"x86_64']
-                 else if jst.env('TARGET_ARCH') == 'arm' then
+                 else if $TARGET_ARCH == 'arm' then
                    ['"thumbv7a']
-                 else if jst.env('TARGET_ARCH') == 'arm64' then
+                 else if $TARGET_ARCH == 'arm64' then
                    ['"aarch64']
                  else
                    ['"unknown'])
                 + ['-pc-linux']
-                + (if compiler_family == 'gnu' then
+                + (if family == 'gnu' then
                      ['-gnu"']
-                   else if compiler_family == 'clang' then
+                   else if family == 'clang' then
                      ['-clang"']
                    else
                      ['"'])
               )
-            else if jst.env('OS') == 'mac' then
+            else if $OS == 'mac' then
               '"mac"',
           ]]
-          + (if jst.env('OS') == 'linux' then
+          + (if $OS == 'linux' then
                [
                  ['RECV_TYPE_ARG1', 'int'],
                  ['RECV_TYPE_ARG2', 'void *'],
@@ -505,7 +507,7 @@
                  ['SEND_TYPE_ARG4', 'int'],
                  ['SEND_TYPE_RETV', 'ssize_t'],
                ]
-             else if jst.env('OS') == 'windows' then
+             else if $OS == 'windows' then
                [
                  ['RECV_TYPE_ARG1', 'SOCKET'],
                  ['RECV_TYPE_ARG2', 'char *'],
@@ -519,31 +521,31 @@
                  ['SEND_TYPE_ARG4', 'int'],
                  ['SEND_TYPE_RETV', 'int'],
                ])
-          + (if jst.env('CURL_CA_BUNDLE') == 'auto' || jst.env('CURL_CA_BUNDLE') == 'none' then
+          + (if $CURL_CA_BUNDLE == 'auto' || $CURL_CA_BUNDLE == 'none' then
                []
-             else if jst.env('CURL_CA_BUNDLE') == '' then
+             else if $CURL_CA_BUNDLE == '' then
                jst.fail("Invalid value of CURL_CA_BUNDLE. Use 'none', 'auto' or file path.")
              else
-               [['CURL_CA_BUNDLE', jst.env('CURL_CA_BUNDLE')]])
-          + (if jst.env('CURL_CA_PATH') == 'auto' || jst.env('CURL_CA_PATH') == 'none' then
+               [['CURL_CA_BUNDLE', $CURL_CA_BUNDLE]])
+          + (if $CURL_CA_PATH == 'auto' || $CURL_CA_PATH == 'none' then
                []
-             else if jst.env('CURL_CA_PATH') == '' then
+             else if $CURL_CA_PATH == '' then
                jst.fail("Invalid value of CURL_CA_PATH. Use 'none', 'auto' or file path.")
              else
-               [['CURL_CA_PATH', jst.env('CURL_CA_PATH')]])
-          + (if jst.env('ENABLE_UNIX_SOCKETS') && jst.env('OS') == 'windows' then
+               [['CURL_CA_PATH', $CURL_CA_PATH]])
+          + (if $ENABLE_UNIX_SOCKETS && $OS == 'windows' then
                [['USE_UNIX_SOCKETS', ' ']])
-          + (if compiler_family == 'msvc' then
+          + (if family == 'msvc' then
                [['CURL_EXTERN_SYMBOL', ' ']]
              else
-               (if jst.env('CURL_HIDDEN_SYMBOLS') then
-                  (if compiler_family == 'clang' then
+               (if $CURL_HIDDEN_SYMBOLS then
+                  (if family == 'clang' then
                      [['CURL_EXTERN_SYMBOL', '__attribute__ ((__visibility__ ("default")))']]
-                   else if compiler_family == 'gnu' then
+                   else if family == 'gnu' then
                      [['CURL_EXTERN_SYMBOL', '__attribute__ ((__visibility__ ("default")))']]
-                   else if compiler_family == 'sunpro' then
+                   else if family == 'sunpro' then
                      [['CURL_EXTERN_SYMBOL', '__global']]
-                   else if compiler_family == 'intel' then
+                   else if family == 'intel' then
                      [['CURL_EXTERN_SYMBOL', '__attribute__ ((__visibility__ ("default")))']]
                    else
                      [['CURL_EXTERN_SYMBOL', ' ']])
@@ -558,43 +560,42 @@
   },
 
   curl_config_h_gen: {
-    type: @'rules//CC/auto:config',
-    name: ['curl_config.h'],
-    guard: ['INCLUDE_curl_config_h__'],
+    type: '@rules//cc/auto:config',
+    name: 'curl_config.h',
+    guard: 'INCLUDE_curl_config_h__',
     deps: [
-      @'//src:curl_ares',
-      @'//src:curl_async_dns',
-      @'//src:curl_brotli',
-      @'//src:curl_crypt_win32',
-      @'//src:curl_gssapi',
-      @'//src:curl_hidden_symbols',
-      @'//src:curl_idn2',
-      @'//src:curl_ipv6',
-      @'//src:curl_msh3',
-      @'//src:curl_nghttp2',
-      @'//src:curl_ngtcp2',
-      @'//src:curl_psl',
-      @'//src:curl_quiche',
-      @'//src:curl_ssh',
-      @'//src:curl_ssh2',
-      @'//src:curl_ssl',
-      @'//src:curl_zlib',
-      @'//src:curl_zstd',
+      '//src:curl_ares',
+      '//src:curl_async_dns',
+      '//src:curl_brotli',
+      '//src:curl_crypt_win32',
+      '//src:curl_gssapi',
+      '//src:curl_idn2',
+      '//src:curl_ipv6',
+      '//src:curl_msh3',
+      '//src:curl_nghttp2',
+      '//src:curl_ngtcp2',
+      '//src:curl_psl',
+      '//src:curl_quiche',
+      '//src:curl_ssh',
+      '//src:curl_ssh2',
+      '//src:curl_ssl',
+      '//src:curl_zlib',
+      '//src:curl_zstd',
     ],
   },
 
   libcurl_csources: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [jst.glob('*.c')],
   },
 
   libcurl_hheaders: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [jst.glob('*.h')],
   },
 
   curl_vauth_cfiles: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'vauth/cleartext.c',
       'vauth/cram.c',
@@ -613,7 +614,7 @@
   },
 
   curl_vauth_hfiles: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'vauth/digest.h',
       'vauth/ntlm.h',
@@ -622,7 +623,7 @@
   },
 
   curl_vtls_cfiles: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'vtls/bearssl.c',
       'vtls/gtls.c',
@@ -642,7 +643,7 @@
   },
 
   curl_vtls_hfiles: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'vtls/bearssl.h',
       'vtls/gtls.h',
@@ -663,7 +664,7 @@
   },
 
   curl_vquic_cfiles: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'vquic/curl_msh3.c',
       'vquic/curl_ngtcp2.c',
@@ -675,7 +676,7 @@
   },
 
   curl_vquic_hfiles: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'vquic/curl_msh3.h',
       'vquic/curl_ngtcp2.h',
@@ -688,7 +689,7 @@
   },
 
   curl_vssh_cfiles: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'vssh/libssh.c',
       'vssh/libssh2.c',
@@ -697,15 +698,20 @@
   },
 
   curl_vssh_hfiles: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['vssh/ssh.h'],
   },
 
   libcurl: {
-    type: @'rules//CC:library',
-    name: ['curl'],
-    'pkg-name': ['libcurl'],
-    'pure C': ['yes'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'curl',
+    pkg_name: 'libcurl',
+    shared: $BUILD_SHARED,
+    version: '4.8.0',
+    pkg_version: '8.6.0',
+    soversion: '4',
+    pure_C: true,
     srcs: [
       'libcurl_csources',
       'curl_vauth_cfiles',
@@ -713,35 +719,36 @@
       'curl_vssh_cfiles',
       'curl_vtls_cfiles',
     ],
-    hdrs: [@'//include/curl:curl_public_headers'],
-    'private-hdrs': [
+    hdrs: ['//include/curl:curl_public_headers'],
+    private_hdrs: [
       'libcurl_hheaders',
       'curl_vauth_hfiles',
       'curl_vquic_hfiles',
       'curl_vssh_hfiles',
       'curl_vtls_hfiles',
       'curl_config_h',
-      @'//include/curl:curl_public_headers',
+      '//include/curl:curl_public_headers',
     ],
-    deps: [
-      @'//src:curl_ares',
-      @'//src:curl_async_dns',
-      @'//src:curl_brotli',
-      @'//src:curl_crypt_win32',
-      @'//src:curl_gssapi',
-      @'//src:curl_hidden_symbols',
-      @'//src:curl_idn2',
-      @'//src:curl_ipv6',
-      @'//src:curl_msh3',
-      @'//src:curl_nghttp2',
-      @'//src:curl_ngtcp2',
-      @'//src:curl_psl',
-      @'//src:curl_quiche',
-      @'//src:curl_ssh',
-      @'//src:curl_ssh2',
-      @'//src:curl_ssl',
-      @'//src:curl_zlib',
-      @'//src:curl_zstd',
+    // Feature toggles carrying the external libraries; the public headers
+    // don't expose any of them.
+    private_deps: [
+      '//src:curl_ares',
+      '//src:curl_async_dns',
+      '//src:curl_brotli',
+      '//src:curl_crypt_win32',
+      '//src:curl_gssapi',
+      '//src:curl_idn2',
+      '//src:curl_ipv6',
+      '//src:curl_msh3',
+      '//src:curl_nghttp2',
+      '//src:curl_ngtcp2',
+      '//src:curl_psl',
+      '//src:curl_quiche',
+      '//src:curl_ssh',
+      '//src:curl_ssh2',
+      '//src:curl_ssl',
+      '//src:curl_zlib',
+      '//src:curl_zstd',
     ],
   },
 }

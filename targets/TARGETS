@@ -1,194 +1,208 @@
 // Options supported by this project
-local options_doc = {
-  OS: ['Operating system to build for.'],
-  ARCH: [|||
+local options = [
+  ['OS', 'Operating system to build for.'],
+  ['ARCH', |||
     The underlying architecture. Is taken as a default for "TARGET_ARCH".
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  TARGET_ARCH: ['The architecture for which to build the binary.'],
-  TOOLCHAIN_CONFIG: [|||
+  ['TARGET_ARCH', 'The architecture for which to build the binary.'],
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  USE_SYSTEM_LIBS: [|||
-    Boolean. Global switch consumed throughout this project's own targets:
-    if set, optional dependencies (ares, zstd, nghttp2, ...) are looked up
-    under their system ("system") name rather than their bundled/vendored
-    ("open") name.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
-  |||],
-  CC: ['The C compiler to use.'],
-  CFLAGS: ['The C compiler flags to use.'],
-  ADD_CFLAGS: ['Additional C compiler flags.'],
-  CXX: ['The C++ compiler to use.'],
-  CXXFLAGS: ['The C++ compiler flags to use.'],
-  ADD_CXXFLAGS: ['Additional C++ compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ['Build as position independent code.'],
-  AR: ['The archiver to use.'],
-  ENV: [|||
+  ['CC', 'The C compiler to use.'],
+  ['CFLAGS', 'The C compiler flags to use.'],
+  ['ADD_CFLAGS', 'Additional C compiler flags.'],
+  ['CXX', 'The C++ compiler to use.'],
+  ['CXXFLAGS', 'The C++ compiler flags to use.'],
+  ['ADD_CXXFLAGS', 'Additional C++ compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-  CURL_HIDDEN_SYMBOLS: [
-    'Boolean. Default value: true.',
-    'Hide all symbols not officially external.',
-  ],
-  USE_ZLIB: [
-    'Boolean. Default value: true.',
-    'Link against zlib library (system or open name).',
-  ],
-  ENABLE_ARES: [
-    'Boolean. Default value: false.',
-    'Link against ares library (system or open name).',
-  ],
-  ENABLE_THREADED_RESOLVER: [
-    'Boolean. Enables AsynchDNS by threading if ~ENABLE_ARES==false~.',
-    'If ~OS=="windows"~, uses win32 threads, otherwise pthreads.',
-  ],
-  CURL_DISABLE_DICT: ['Boolean. Disable DICT.'],
-  CURL_DISABLE_FILE: ['Boolean. Disable FILE.'],
-  CURL_DISABLE_FORM_API: ['Boolean. Disable form API, if ~CURL_DISABLE_MIME==false~'],
-  CURL_DISABLE_FTP: ['Boolean. Disable FTP.'],
-  CURL_DISABLE_GOPHER: ['Boolean. Disable GOPHER.'],
-  CURL_DISABLE_IMAP: ['Boolean. Disable IMAP.'],
-  CURL_DISABLE_LDAP: ['Boolean. Disable LDAP.'],
-  CURL_DISABLE_LDAPS: ['Boolean. Disable LDAPS.'],
-  CURL_DISABLE_MQTT: ['Boolean. Disable MQTT.'],
-  CURL_DISABLE_POP3: ['Boolean. Disable POP3.'],
-  CURL_DISABLE_RTSP: ['Boolean. Disable RTSP.'],
-  CURL_DISABLE_SMB: ['Boolean. Disable SMB.'],
-  CURL_DISABLE_SMTP: ['Boolean. Disable SMTP.'],
-  CURL_DISABLE_TELNET: ['Boolean. Disable TELNET.'],
-  CURL_DISABLE_TFTP: ['Boolean. Disable TFTP.'],
-  HTTP_ONLY: [
-    'true|null: Disables the following advanced options:',
-    'DICT, FILE, FTP, GOPHER, IMAP, LDAP, LDAPS,',
-    'MQTT, POP3, RTSP, SMB, SMTP, TELNET, TFTP.',
-    'false: Allows advanced options to be used, if selected.',
-    'Currently these are unsupported.',
-  ],
-  CURL_DISABLE_ALTSVC: ['Boolean. Disable alt-svc.'],
-  CURL_DISABLE_SRP: ['Boolean. Disable TLS-SRP support.'],
-  CURL_DISABLE_COOKIES: ['Boolean. Disable cookies.'],
-  CURL_DISABLE_BASIC_AUTH: ['Boolean. Disable Basic authentication.'],
-  CURL_DISABLE_BEARER_AUTH: ['Boolean. Disable Bearer authentication.'],
-  CURL_DISABLE_DIGEST_AUTH: ['Boolean. Disable Digest authentication.'],
-  CURL_DISABLE_KERBEROS_AUTH: ['Boolean. Disable Kerberos authentication.'],
-  CURL_DISABLE_NEGOTIATE_AUTH: ['Boolean. Disable negotiate authentication.'],
-  CURL_DISABLE_AWS: ['Boolean. Disable AWS-SIG4.'],
-  CURL_DISABLE_NTLM: ['Boolean. Disable NTLM support.'],
-  CURL_DISABLE_DOH: ['Boolean. Disable DNS-over-HTTPS.'],
-  CURL_DISABLE_GETOPTIONS: ['Boolean. Disable curl-easy-options API.'],
-  CURL_DISABLE_HEADERS_API: ['Boolean. Disable headers-api support.'],
-  CURL_DISABLE_BINDLOCAL: ['Boolean. Disable local binding support.'],
-  CURL_DISABLE_HSTS: ['Boolean. Disable HSTS support.'],
-  CURL_DISABLE_MIME: ['Boolean. Disable MIME support.'],
-  CURL_DISABLE_NETRC: ['Boolean. Disable netrc parser.'],
-  CURL_DISABLE_PARSEDATE: ['Boolean. Disable date parsing.'],
-  CURL_DISABLE_PROGRESS_METER: ['Boolean. Disable built-in progress meter.'],
-  CURL_DISABLE_SHUFFLE_DNS: ['Boolean. Disable shuffle DNS feature.'],
-  CURL_DISABLE_SOCKETPAIR: ['Boolean. Disable use of socketpair for curl_multi_poll.'],
-  ENABLE_IPV6: ['Boolean. Default value: true. Enable IPv6 support.'],
-  CURL_ENABLE_SSL: [
-    'Boolean. Default value: true.',
-    'Link against OpenSSL/BoringSSL as default backend (system or open name).',
-  ],
-  CURL_DISABLE_OPENSSL_AUTO_LOAD_CONFIG: ['Boolean. Disable automatic loading of OpenSSL/BoringSSL config.'],
-  USE_NGHTTP2: [
-    'Boolean. Link against nghttp2 (system or open name).',
-    'Provides http/2 support.',
-  ],
-  USE_NGTCP2: [
-    'Boolean. Link against ngtcp2 if OpenSSL/BoringSSL is used.',
-    'Provides http/3 support.',
-  ],
-  USE_QUICHE: [
-    'Boolean. Link against quiche (system or open name) if ~USE_NGTCP2==false~.',
-    'Provides http/3 support.',
-  ],
-  USE_MSH3: [
-    'Boolean. Link against msh3 (system or open name) if ~USE_NGTCP2==false~ and ~USE_QUICHE==false~.',
-    'Provides http/3 support.',
-  ],
-  USE_LIBIDN2: [
-    'Boolean. Link against libidn2 (system or open name) if ~OS=="linux"~',
-    'or against normaliz (system or open name) if ~OS=="windows"~.',
-  ],
-  USE_BROTLI: ['Boolean. Link against brotli (system or open name).'],
-  CURL_ZSTD: ['Boolean. Link against zstd (system or open name).'],
-  CURL_USE_LIBPSL: [|||
-    Boolean. Default value: false. Link against libpsl (system or open name).
+  ['CURL_HIDDEN_SYMBOLS', |||
+    Boolean. Default value: true. Hide all symbols not officially external.
+  |||],
+  ['USE_ZLIB', |||
+    Boolean. Default value: true. Link against zlib library.
+  |||],
+  ['ENABLE_ARES', |||
+    Boolean. Default value: false. Link against ares library.
+  |||],
+  ['ENABLE_THREADED_RESOLVER', |||
+    Boolean. Enables AsynchDNS by threading if `ENABLE_ARES==false`. If
+    `OS=='windows'`, uses win32 threads, otherwise pthreads.
+  |||],
+  ['CURL_DISABLE_DICT', 'Boolean. Disable DICT.'],
+  ['CURL_DISABLE_FILE', 'Boolean. Disable FILE.'],
+  ['CURL_DISABLE_FORM_API', |||
+    Boolean. Disable form API, if `CURL_DISABLE_MIME==false`
+  |||],
+  ['CURL_DISABLE_FTP', 'Boolean. Disable FTP.'],
+  ['CURL_DISABLE_GOPHER', 'Boolean. Disable GOPHER.'],
+  ['CURL_DISABLE_IMAP', 'Boolean. Disable IMAP.'],
+  ['CURL_DISABLE_LDAP', 'Boolean. Default value: true. Disable LDAP.'],
+  ['CURL_DISABLE_LDAPS', 'Boolean. Default value: true. Disable LDAPS.'],
+  ['CURL_DISABLE_MQTT', 'Boolean. Disable MQTT.'],
+  ['CURL_DISABLE_POP3', 'Boolean. Disable POP3.'],
+  ['CURL_DISABLE_RTSP', 'Boolean. Disable RTSP.'],
+  ['CURL_DISABLE_SMB', 'Boolean. Disable SMB.'],
+  ['CURL_DISABLE_SMTP', 'Boolean. Disable SMTP.'],
+  ['CURL_DISABLE_TELNET', 'Boolean. Disable TELNET.'],
+  ['CURL_DISABLE_TFTP', 'Boolean. Disable TFTP.'],
+  ['HTTP_ONLY', |||
+    true|null: Disables the following advanced options: DICT, FILE, FTP,
+    GOPHER, IMAP, LDAP, LDAPS, MQTT, POP3, RTSP, SMB, SMTP, TELNET, TFTP.
+    false: Allows advanced options to be used, if selected. Currently these
+    are unsupported.
+  |||],
+  ['CURL_DISABLE_ALTSVC', 'Boolean. Disable alt-svc.'],
+  ['CURL_DISABLE_SRP', 'Boolean. Disable TLS-SRP support.'],
+  ['CURL_DISABLE_COOKIES', 'Boolean. Disable cookies.'],
+  ['CURL_DISABLE_BASIC_AUTH', 'Boolean. Disable Basic authentication.'],
+  ['CURL_DISABLE_BEARER_AUTH', 'Boolean. Disable Bearer authentication.'],
+  ['CURL_DISABLE_DIGEST_AUTH', 'Boolean. Disable Digest authentication.'],
+  ['CURL_DISABLE_KERBEROS_AUTH', 'Boolean. Disable Kerberos authentication.'],
+  ['CURL_DISABLE_NEGOTIATE_AUTH', 'Boolean. Disable negotiate authentication.'],
+  ['CURL_DISABLE_AWS', 'Boolean. Disable AWS-SIG4.'],
+  ['CURL_DISABLE_NTLM', 'Boolean. Disable NTLM support.'],
+  ['CURL_DISABLE_DOH', 'Boolean. Disable DNS-over-HTTPS.'],
+  ['CURL_DISABLE_GETOPTIONS', 'Boolean. Disable curl-easy-options API.'],
+  ['CURL_DISABLE_HEADERS_API', 'Boolean. Disable headers-api support.'],
+  ['CURL_DISABLE_BINDLOCAL', 'Boolean. Disable local binding support.'],
+  ['CURL_DISABLE_HSTS', 'Boolean. Disable HSTS support.'],
+  ['CURL_DISABLE_MIME', 'Boolean. Disable MIME support.'],
+  ['CURL_DISABLE_NETRC', 'Boolean. Disable netrc parser.'],
+  ['CURL_DISABLE_PARSEDATE', 'Boolean. Disable date parsing.'],
+  ['CURL_DISABLE_PROGRESS_METER', 'Boolean. Disable built-in progress meter.'],
+  ['CURL_DISABLE_SHUFFLE_DNS', 'Boolean. Disable shuffle DNS feature.'],
+  ['CURL_DISABLE_SOCKETPAIR', |||
+    Boolean. Disable use of socketpair for curl_multi_poll.
+  |||],
+  ['ENABLE_IPV6', 'Boolean. Default value: true. Enable IPv6 support.'],
+  ['CURL_ENABLE_SSL', |||
+    Boolean. Default value: true. Link against OpenSSL/BoringSSL as
+    default backend.
+  |||],
+  ['CURL_DISABLE_OPENSSL_AUTO_LOAD_CONFIG', |||
+    Boolean. Disable automatic loading of OpenSSL/BoringSSL config.
+  |||],
+  ['USE_NGHTTP2', |||
+    Boolean. Link against nghttp2. Provides http/2 support.
+  |||],
+  ['USE_NGTCP2', |||
+    Boolean. Link against ngtcp2 if OpenSSL/BoringSSL is used. Provides http/3
+    support.
+  |||],
+  ['USE_QUICHE', |||
+    Boolean. Link against quiche if `USE_NGTCP2==false`. Provides http/3
+    support.
+  |||],
+  ['USE_MSH3', |||
+    Boolean. Link against msh3 if `USE_NGTCP2==false` and
+    `USE_QUICHE==false`. Provides http/3 support.
+  |||],
+  ['USE_LIBIDN2', |||
+    Boolean. Link against libidn2 if `OS=='linux'` or against normaliz if
+    `OS=='windows'`.
+  |||],
+  ['USE_BROTLI', 'Boolean. Link against brotli.'],
+  ['CURL_ZSTD', 'Boolean. Link against zstd.'],
+  ['CURL_USE_LIBPSL', |||
+    Boolean. Default value: false. Link against libpsl.
 
     Upstream curl defaults this to true, but this project does not import
     a "psl" repository, so enabling it requires the consumer to bind one.
   |||],
-  CURL_USE_LIBSSH2: [|||
-    Boolean. Default value: false. Link against libssh2 (system or open
-    name). Provides SSH support.
+  ['CURL_USE_LIBSSH2', |||
+    Boolean. Default value: false. Link against libssh2. Provides SSH
+    support.
 
     Upstream curl defaults this to true, but this project does not import
-    an "ssh2" repository, so enabling it requires the consumer to bind one.
+    an "ssh2" repository, so enabling it requires the consumer to bind
+    one.
   |||],
-  CURL_USE_LIBSSH: [
-    'Boolean. Link against libssh (system or open name) if ~CURL_USE_LIBSSH2==false~.',
-    'Provides SSH support.',
-  ],
-  CURL_USE_GSSAPI: [
-    'Boolean. Link against gssapi (system or open name).',
-    'Currently only heimdal library is supported as provider of gssapi symbol',
-  ],
-  ENABLE_UNIX_SOCKETS: ['Boolean. Default value: true. Define unix domain sockets support'],
-  CURL_CA_FALLBACK: ['Boolean. Use the CA store of the system or of the used TLS backend'],
-  CURL_CA_BUNDLE: [
-    '"auto"|null: Enforces the use of the system or TLS backend CA certs,',
-    'as if by ~CURL_CA_FALLBACK==true~.',
-    '"none": Allow ~CURL_CA_FALLBACK~ value to decide CA certification.',
-    '<path>: Explicit path to the CA bundle to use. User must ensure validity. ',
-  ],
-  CURL_CA_PATH: [
-    '"auto"|null: Enforces the use of the system or TLS backend CA certs,',
-    'as if by ~CURL_CA_FALLBACK==true~.',
-    '"none": Allow ~CURL_CA_FALLBACK~ value to decide CA certification.',
-    '<path>: Explicit path to the CA certificate to use. User must ensure validity.',
-  ],
-  USE_GNU_STRERROR_R: [
-    'Boolean. Manually set whether to use GNU or POSIX version of ~strerror_r~ function.',
-    'Only safe to set if _GNU_SOURCE is set no _POSIX_SOURCE overwrite exists.',
-  ],
-  HAVE_BORINGSSL: [
-    'Boolean. OpenSSL is BoringSSL.',
-    'If true, corresponding symbol detection logic is skipped.',
-  ],
-  HAVE_AWSLC: [
-    'Boolean. OpenSSL is AWSLC.',
-    'If true, corresponding symbol detection logic is skipped.',
-  ],
-  HAVE_SSL_SET0_WBIO: ['Boolean. Set if ~SSL_set0_wbio~ present in OpenSSL/wolfSSL.'],
-  HAVE_OPENSSL_SRP: ['Boolean. Set if ~SSL_CTX_set_srp_username~ present in OpenSSL/wolfSSL.'],
-  HAVE_SSL_CTX_SET_QUIC_METHOD: [
-    'Boolean. `SSL_CTX_set_quic_method` present in OpenSSL.',
-    'If true, corresponding symbol detection logic is skipped.',
-  ],
-  HAVE_QUICHE_CONN_SET_QLOG_FD: [
-    'Boolean. `quiche_conn_set_qlog_fd` present in QUICHE.',
-    'If true, corresponding symbol detection logic is skipped.',
-  ],
-};
+  ['CURL_USE_LIBSSH', |||
+    Boolean. Link against libssh if `CURL_USE_LIBSSH2==false`. Provides
+    SSH support.
+  |||],
+  ['CURL_USE_GSSAPI', |||
+    Boolean. Link against gssapi. Currently only heimdal library is
+    supported as provider of gssapi symbol
+  |||],
+  ['ENABLE_UNIX_SOCKETS', |||
+    Boolean. Default value: true. Define unix domain sockets support
+  |||],
+  ['CURL_CA_FALLBACK', |||
+    Boolean. Use the CA store of the system or of the used TLS backend
+  |||],
+  ['CURL_CA_BUNDLE', |||
+    "auto"|null: Enforces the use of the system or TLS backend CA certs, as if
+    by `CURL_CA_FALLBACK==true`. "none": Allow `CURL_CA_FALLBACK` value to
+    decide CA certification. <path>: Explicit path to the CA bundle to use.
+    User must ensure validity.
+  |||],
+  ['CURL_CA_PATH', |||
+    "auto"|null: Enforces the use of the system or TLS backend CA certs, as if
+    by `CURL_CA_FALLBACK==true`. "none": Allow `CURL_CA_FALLBACK` value to
+    decide CA certification. <path>: Explicit path to the CA certificate to
+    use. User must ensure validity.
+  |||],
+  ['USE_GNU_STRERROR_R', |||
+    Boolean. Manually set whether to use GNU or POSIX version of `strerror_r`
+    function. Only safe to set if _GNU_SOURCE is set no _POSIX_SOURCE
+    overwrite exists.
+  |||],
+  ['HAVE_BORINGSSL', |||
+    Boolean. OpenSSL is BoringSSL. If true, corresponding symbol detection
+    logic is skipped.
+  |||],
+  ['HAVE_AWSLC', |||
+    Boolean. OpenSSL is AWSLC. If true, corresponding symbol detection logic
+    is skipped.
+  |||],
+  ['HAVE_SSL_SET0_WBIO', |||
+    Boolean. Set if `SSL_set0_wbio` present in OpenSSL/wolfSSL.
+  |||],
+  ['HAVE_OPENSSL_SRP', |||
+    Boolean. Set if `SSL_CTX_set_srp_username` present in OpenSSL/wolfSSL.
+  |||],
+  ['HAVE_SSL_CTX_SET_QUIC_METHOD', |||
+    Boolean. `SSL_CTX_set_quic_method` present in OpenSSL. If true,
+    corresponding symbol detection logic is skipped.
+  |||],
+  ['HAVE_QUICHE_CONN_SET_QLOG_FD', |||
+    Boolean. `quiche_conn_set_qlog_fd` present in QUICHE. If true,
+    corresponding symbol detection logic is skipped.
+  |||],
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
 
 {
   // Default target: installs the library and its public headers into a
@@ -196,15 +210,15 @@ local options_doc = {
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs the curl library into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Installs the curl library into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
   // this project into a single LOCALBASE-shaped tree.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: ['curl'],
   },
 
@@ -212,9 +226,9 @@ local options_doc = {
   curl: {
     type: 'export',
     target: 'curl_configured',
-    doc: ['curl (https://curl.se), a library for transferring data with URLs.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'curl (https://curl.se), a library for transferring data with URLs.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   curl_configured: {
@@ -223,7 +237,6 @@ local options_doc = {
       'OS',
       'ARCH',
       'TARGET_ARCH',
-      'USE_SYSTEM_LIBS',
       'CURL_HIDDEN_SYMBOLS',
       'USE_ZLIB',
       'ENABLE_ARES',
@@ -291,7 +304,7 @@ local options_doc = {
       'HAVE_SSL_CTX_SET_QUIC_METHOD',
       'HAVE_QUICHE_CONN_SET_QLOG_FD',
     ],
-    target: @'./lib:libcurl',
+    target: './lib:libcurl',
     config:
       local enable_ares = jst.env('ENABLE_ARES', default=false);
       local curl_ca_bundle = jst.env('CURL_CA_BUNDLE', default='auto');
@@ -300,18 +313,18 @@ local options_doc = {
         OS: jst.env('OS', default='linux'),
         ARCH: jst.env('ARCH', default='x86_64'),
         TARGET_ARCH: jst.env('TARGET_ARCH', default=jst.env('ARCH', default='x86_64')),
-        USE_SYSTEM_LIBS: jst.env('USE_SYSTEM_LIBS'),
+        USE_ZLIB: jst.env('USE_ZLIB', default=true),
         CURL_HIDDEN_SYMBOLS: jst.env('CURL_HIDDEN_SYMBOLS', default=true),
         ENABLE_ARES: enable_ares,
         ENABLE_THREADED_RESOLVER: !(enable_ares || !jst.env('ENABLE_THREADED_RESOLVER', default=true)),
         CURL_DISABLE_DICT: jst.env('CURL_DISABLE_DICT', default=false),
         CURL_DISABLE_FILE: jst.env('CURL_DISABLE_FILE', default=false),
-        CURL_DISABLE_FORM_API: jst.env('CURL_DISABLE_MIME') || jst.env('CURL_DISABLE_FORM_API', default=false),
+        CURL_DISABLE_FORM_API: $CURL_DISABLE_MIME || jst.env('CURL_DISABLE_FORM_API', default=false),
         CURL_DISABLE_FTP: jst.env('CURL_DISABLE_FTP', default=false),
         CURL_DISABLE_GOPHER: jst.env('CURL_DISABLE_GOPHER', default=false),
         CURL_DISABLE_IMAP: jst.env('CURL_DISABLE_IMAP', default=false),
-        CURL_DISABLE_LDAP: jst.env('CURL_DISABLE_LDAP', default=false),
-        CURL_DISABLE_LDAPS: jst.env('CURL_DISABLE_LDAPS', default=false),
+        CURL_DISABLE_LDAP: jst.env('CURL_DISABLE_LDAP', default=true),
+        CURL_DISABLE_LDAPS: jst.env('CURL_DISABLE_LDAPS', default=true),
         CURL_DISABLE_MQTT: jst.env('CURL_DISABLE_MQTT', default=false),
         CURL_DISABLE_POP3: jst.env('CURL_DISABLE_POP3', default=false),
         CURL_DISABLE_RTSP: jst.env('CURL_DISABLE_RTSP', default=false),
