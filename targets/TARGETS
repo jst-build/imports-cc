@@ -1,42 +1,55 @@
 // Options supported by this project
-local options_doc = {
-  OS: ['Operating system to build for.'],
-  ARCH: [|||
+local options = [
+  ['OS', 'Operating system to build for.'],
+  ['ARCH', |||
     The underlying architecture. Is taken as a default for "HOST_ARCH" and
     "TARGET_ARCH".
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  TARGET_ARCH: ['The architecture for which to build the binary.'],
-  TOOLCHAIN_CONFIG: [|||
+  ['TARGET_ARCH', 'The architecture for which to build the binary.'],
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  CXX: ['The C++ compiler to use.'],
-  CXXFLAGS: ['The C++ compiler flags to use.'],
-  ADD_CXXFLAGS: ['Additional C++ compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ['Build as position independent code.'],
-  AR: ['The archiver to use.'],
-  ENV: [|||
+  ['CXX', 'The C++ compiler to use.'],
+  ['CXXFLAGS', 'The C++ compiler flags to use.'],
+  ['ADD_CXXFLAGS', 'Additional C++ compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-};
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
+
+// Upstream (src/CMakeLists.txt) sets both VERSION and SOVERSION to the
+// project version.
+local version = '3.5.3';
 
 {
   // Default target: installs the libraries and public headers into a
@@ -44,15 +57,15 @@ local options_doc = {
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs the Catch2 libraries into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Installs the Catch2 libraries into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
   // this project into a single LOCALBASE-shaped tree.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: [
       'catch2',
       'catch2_main',
@@ -63,9 +76,9 @@ local options_doc = {
   catch2: {
     type: 'export',
     target: 'catch2_unexported',
-    doc: ['Catch2 (https://github.com/catchorg/Catch2), the C++ testing framework.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Catch2 (https://github.com/catchorg/Catch2), the C++ testing framework.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Provides Catch2's default main() entry point, for test binaries that
@@ -73,28 +86,25 @@ local options_doc = {
   catch2_main: {
     type: 'export',
     target: 'catch2_main_unexported',
-    doc: [|||
+    doc: |||
       Catch2's default main() entry point.
 
       Link this in addition to "catch2" for test binaries that don't define
       their own main().
-    |||],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    |||,
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Generates catch2/catch_user_config.hpp from the upstream cmakedefine
   // template, with a fixed default reporter/console width (rather than
   // leaving them to whatever ships in the template).
   catch2_config_header_blueprint: {
-    type: @'rules//CC/auto:config_file',
-    input: [@'./src/catch2:catch_user_config.hpp.in'],
-    output: [
-      'catch2',
-      'catch_user_config.hpp',
-    ],
-    magic_string: ['cmakedefine'],
-    '@only': ['true'],
+    type: '@rules//cc/auto:config_file',
+    input: ['./src/catch2:catch_user_config.hpp.in'],
+    output: 'catch2/catch_user_config.hpp',
+    magic_string: 'cmakedefine',
+    only_at_vars: true,
   },
 
   catch2_config_header: {
@@ -109,22 +119,28 @@ local options_doc = {
   },
 
   catch2_unexported: {
-    type: @'rules//CC:library',
-    name: ['Catch2'],
-    'pkg-name': ['catch2'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'Catch2',
+    pkg_name: 'catch2',
+    shared: $BUILD_SHARED,
+    version: version,
     hdrs: [
-      @'./src/catch2:hdrs',
+      './src/catch2:hdrs',
       'catch2_config_header',
     ],
-    srcs: [@'./src/catch2:srcs'],
+    srcs: ['./src/catch2:srcs'],
   },
 
   catch2_main_unexported: {
-    type: @'rules//CC:library',
-    name: ['Catch2Main'],
-    'pkg-name': ['catch2-with-main'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'Catch2Main',
+    pkg_name: 'catch2-with-main',
+    shared: $BUILD_SHARED,
+    version: version,
     hdrs: ['catch2_config_header'],
-    srcs: [@'./src/catch2:main'],
+    srcs: ['./src/catch2:main'],
     deps: ['catch2'],
   },
 }

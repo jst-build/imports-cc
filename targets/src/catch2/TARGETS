@@ -1,6 +1,6 @@
 {
   hdrs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'benchmark/catch_benchmark.hpp',
       'benchmark/catch_benchmark_all.hpp',
@@ -179,11 +179,11 @@
       'reporters/catch_reporter_teamcity.hpp',
       'reporters/catch_reporter_xml.hpp',
     ],
-    stage: ['catch2'],
+    stage: 'catch2',
   },
 
   srcs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'benchmark/catch_chronometer.cpp',
       'benchmark/detail/catch_analyse.cpp',
@@ -292,12 +292,12 @@
       'reporters/catch_reporter_teamcity.cpp',
       'reporters/catch_reporter_xml.cpp',
     ],
-    stage: ['catch2'],
+    stage: 'catch2',
   },
 
   main: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['internal/catch_main.cpp'],
-    stage: ['catch2'],
+    stage: 'catch2',
   },
 }
