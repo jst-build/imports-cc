@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
 # Multi-branch operations across the import branches on 'origin' (every
-# branch except master/main), each checked out as its own git worktree at a
-# path matching the branch name (e.g. branch "absl/system" -> worktree
-# directory "absl/system"). Similar in spirit to Android's "repo" tool.
+# branch except master/main and the "<dep>/system" branches, which are kept
+# but no longer developed), each checked out as its own git worktree at a
+# path matching the branch name (e.g. branch "absl/v20260526.0" -> worktree
+# directory "absl/v20260526.0"). Similar in spirit to Android's "repo" tool.
 
 set -euo pipefail
 
@@ -41,13 +42,14 @@ else
   COLOR_RESET=""
 fi
 
-# origin_branches [pattern] - origin branch names, minus HEAD/master/main,
-# optionally filtered with `grep -E` against pattern.
+# origin_branches [pattern] - origin branch names, minus HEAD/master/main and
+# the "<dep>/system" branches, optionally filtered with `grep -E` against
+# pattern.
 origin_branches() {
   local pattern="${1:-}"
   local names
   names=$(git branch --all | sed -n 's|^  remotes/origin/||p' | awk '{print $1}' \
-    | grep -vE '^(HEAD|master|main)$')
+    | grep -vE '^(HEAD|master|main)$' | grep -vE '/system$')
   if [ -n "$pattern" ]; then
     grep -E -- "$pattern" <<< "$names"
   else
@@ -178,19 +180,14 @@ cmd_gen_readme() {
   local readme="README.md"
   git fetch --all --prune
 
-  # Branches are namespaced per library, e.g. "absl/system", "absl/v1.2.3".
-  # Within each library group put the "system" variant first, then the rest
-  # alphanumerically; groups themselves are ordered alphanumerically.
-  local ordered b lib variant rank
+  # Branches are namespaced per library, e.g. "absl/v20240722.0",
+  # "absl/v20260526.0". Order by library, then variant, alphanumerically.
+  local ordered b
   ordered=$(
     while IFS= read -r b <&3; do
       [ -n "$b" ] || continue
-      lib=${b%/*}
-      variant=${b##*/}
-      rank=1
-      [ "$variant" = "system" ] && rank=0
-      printf '%s\t%s\t%s\n' "$lib" "$rank" "$b"
-    done 3< <(origin_branches) | sort -k1,1 -k2,2n -k3,3 | cut -f3-
+      printf '%s\t%s\n' "${b%/*}" "$b"
+    done 3< <(origin_branches) | sort -k1,1 -k2,2 | cut -f2-
   )
 
   {
