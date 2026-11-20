@@ -3,7 +3,7 @@
   // relative to the googletest/ root (e.g. "src/gtest-internal-inl.h"), so
   // they must be staged alongside it rather than compiled separately.
   private_hdrs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'gtest-assertion-result.cc',
       'gtest.cc',
@@ -16,18 +16,18 @@
       'gtest-test-part.cc',
       'gtest-typed-test.cc',
     ],
-    stage: ['src'],
+    stage: 'src',
   },
 
   gtest_all: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['gtest-all.cc'],
-    stage: ['src'],
+    stage: 'src',
   },
 
   gtest_main: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: ['gtest_main.cc'],
-    stage: ['src'],
+    stage: 'src',
   },
 }

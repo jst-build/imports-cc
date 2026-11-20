@@ -1,6 +1,6 @@
 {
   hdrs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'gmock-actions.h',
       'gmock-cardinalities.h',
@@ -18,6 +18,6 @@
       'internal/gmock-port.h',
       'internal/gmock-pp.h',
     ],
-    stage: ['gmock'],
+    stage: 'gmock',
   },
 }

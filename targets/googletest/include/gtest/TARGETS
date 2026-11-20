@@ -1,6 +1,6 @@
 {
   hdrs: {
-    type: @'rules//data:staged',
+    type: '@rules//data:staged',
     srcs: [
       'gtest-assertion-result.h',
       'gtest-death-test.h',
@@ -26,6 +26,6 @@
       'internal/gtest-string.h',
       'internal/gtest-type-util.h',
     ],
-    stage: ['gtest'],
+    stage: 'gtest',
   },
 }

@@ -1,46 +1,62 @@
 // Options supported by this project
-local options_doc = {
-  OS: ['Operating system to build for.'],
-  ARCH: [|||
-    The underlying architecture. Is taken as a default for "TARGET_ARCH".
+local options = [
+  ['OS', 'Operating system to build for.'],
+  ['ARCH', |||
+    The underlying architecture. Is taken as a default for "HOST_ARCH" and
+    "TARGET_ARCH".
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  TARGET_ARCH: ['The architecture for which to build the binary.'],
-  TOOLCHAIN_CONFIG: [|||
+  ['TARGET_ARCH', 'The architecture for which to build the binary.'],
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  CXX: ['The C++ compiler to use.'],
-  CXXFLAGS: ['The C++ compiler flags to use.'],
-  ADD_CXXFLAGS: ['Additional C++ compiler flags.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ['Build as position independent code.'],
-  AR: ['The archiver to use.'],
-  ENV: [|||
+  ['CXX', 'The C++ compiler to use.'],
+  ['CXXFLAGS', 'The C++ compiler flags to use.'],
+  ['ADD_CXXFLAGS', 'Additional C++ compiler flags.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-  GTEST_BUILD_SHARED: [|||
-    Boolean. Build shared ("*.so") libraries instead of static ("*.a")
-    ones. Default false/off, mirroring upstream's own "BUILD_SHARED_LIBS"
-    CMake option.
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
   |||],
-};
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
+
+// Upstream (googletest/CMakeLists.txt, googlemock/CMakeLists.txt) sets VERSION
+// to the project version for all libraries, and no SOVERSION.
+local version = '1.17.0';
+
+// As upstream's cmake/internal_utils.cmake for shared builds: makes GTEST_API_
+// "dllexport" while compiling the libraries (MSVC only). Upstream's
+// consumer-side GTEST_LINKED_AS_SHARED_LIBRARY is not set: as a public define
+// it would also reach the libraries' own compilation, where it takes
+// precedence.
+local shared_private_defines = ['GTEST_CREATE_SHARED_LIBRARY=1'];
 
 {
   // Default target: installs the libraries and public headers into a
@@ -49,15 +65,15 @@ local options_doc = {
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs the GoogleTest libraries into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Installs the GoogleTest libraries into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs and public headers of this
   // project into a single LOCALBASE-shaped tree.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: [
       'gtest',
       'gtest_main',
@@ -71,9 +87,9 @@ local options_doc = {
   gtest: {
     type: 'export',
     target: 'gtest_unexported',
-    doc: ['GoogleTest (https://github.com/google/googletest): gtest, the C++ test framework.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'GoogleTest (https://github.com/google/googletest): gtest, the C++ test framework.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Provides gtest's default main() entry point, for test binaries that
@@ -81,14 +97,14 @@ local options_doc = {
   gtest_main: {
     type: 'export',
     target: 'gtest_main_unexported',
-    doc: [|||
+    doc: |||
       gtest's default main() entry point.
 
       Link this in addition to "gtest" for test binaries that don't
       define their own main().
-    |||],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    |||,
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // GoogleTest (https://github.com/google/googletest): gmock, the C++
@@ -96,9 +112,9 @@ local options_doc = {
   gmock: {
     type: 'export',
     target: 'gmock_unexported',
-    doc: ['GoogleTest (https://github.com/google/googletest): gmock, the C++ mocking framework.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'GoogleTest (https://github.com/google/googletest): gmock, the C++ mocking framework.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Provides gmock's default main() entry point (which also initializes
@@ -106,62 +122,66 @@ local options_doc = {
   gmock_main: {
     type: 'export',
     target: 'gmock_main_unexported',
-    doc: [|||
+    doc: |||
       gmock's default main() entry point.
 
       Also initializes gtest. Link this in addition to "gmock" for test
       binaries that don't define their own main().
-    |||],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    |||,
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   gtest_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['GTEST_BUILD_SHARED'],
-    name: ['gtest'],
-    'pkg-name': ['gtest'],
-    hdrs: [@'./googletest/include/gtest:hdrs'],
-    'private-hdrs': [@'./googletest/src:private_hdrs'],
-    srcs: [@'./googletest/src:gtest_all'],
-    'private-cflags': ['-pthread'],
-    shared: if $'GTEST_BUILD_SHARED' then ['yes'],
-    soversion: ['1', '15', '2'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'gtest',
+    pkg_name: 'gtest',
+    hdrs: ['./googletest/include/gtest:hdrs'],
+    private_hdrs: ['./googletest/src:private_hdrs'],
+    srcs: ['./googletest/src:gtest_all'],
+    private_cflags: ['-pthread'],
+    private_defines: if $BUILD_SHARED then shared_private_defines,
+    shared: $BUILD_SHARED,
+    version: version,
   },
 
   gtest_main_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['GTEST_BUILD_SHARED'],
-    name: ['gtest_main'],
-    'pkg-name': ['gtest_main'],
-    srcs: [@'./googletest/src:gtest_main'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'gtest_main',
+    pkg_name: 'gtest_main',
+    srcs: ['./googletest/src:gtest_main'],
     deps: ['gtest'],
-    shared: if $'GTEST_BUILD_SHARED' then ['yes'],
-    soversion: ['1', '15', '2'],
+    private_defines: if $BUILD_SHARED then shared_private_defines,
+    shared: $BUILD_SHARED,
+    version: version,
   },
 
   gmock_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['GTEST_BUILD_SHARED'],
-    name: ['gmock'],
-    'pkg-name': ['gmock'],
-    hdrs: [@'./googlemock/include/gmock:hdrs'],
-    'private-hdrs': [@'./googlemock/src:private_hdrs'],
-    srcs: [@'./googlemock/src:gmock_all'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'gmock',
+    pkg_name: 'gmock',
+    hdrs: ['./googlemock/include/gmock:hdrs'],
+    private_hdrs: ['./googlemock/src:private_hdrs'],
+    srcs: ['./googlemock/src:gmock_all'],
     deps: ['gtest'],
-    'private-cflags': ['-pthread'],
-    shared: if $'GTEST_BUILD_SHARED' then ['yes'],
-    soversion: ['1', '15', '2'],
+    private_cflags: ['-pthread'],
+    private_defines: if $BUILD_SHARED then shared_private_defines,
+    shared: $BUILD_SHARED,
+    version: version,
   },
 
   gmock_main_unexported: {
-    type: @'rules//CC:library',
-    arguments_config: ['GTEST_BUILD_SHARED'],
-    name: ['gmock_main'],
-    'pkg-name': ['gmock_main'],
-    srcs: [@'./googlemock/src:gmock_main'],
+    type: '@rules//cc:library',
+    arguments_config: ['BUILD_SHARED'],
+    name: 'gmock_main',
+    pkg_name: 'gmock_main',
+    srcs: ['./googlemock/src:gmock_main'],
     deps: ['gmock'],
-    shared: if $'GTEST_BUILD_SHARED' then ['yes'],
-    soversion: ['1', '15', '2'],
+    private_defines: if $BUILD_SHARED then shared_private_defines,
+    shared: $BUILD_SHARED,
+    version: version,
   },
 }
