@@ -1,0 +1,33 @@
+local config = jst.env('TOOLCHAIN_CONFIG', default={});
+local family = jst.get('FAMILY', config, default='unknown');
+
+{
+  // C/C++ options: project-wide flags on top of the toolchain's options
+  cc_opts: {
+    type: '//cc:options',
+    arguments_config: ['TOOLCHAIN_CONFIG'],
+    base: '@base//:cc_opts',
+    // Matches upstream's own
+    // build/cmake/CMakeModules/AddZstdCompilationFlags.cmake.
+    add_cflags:
+      if family != 'msvc' then
+        [
+          '-Wall',
+          '-Wextra',
+          '-Wundef',
+          '-Wshadow',
+          '-Wcast-align',
+          '-Wcast-qual',
+          '-Wstrict-prototypes',
+        ],
+    add_ldflags:
+      if family != 'msvc' then
+        ['-Wl,-z,noexecstack'],
+  },
+
+  // further options needed by the rules used here, taken from the toolchain
+  sh_opts: {
+    type: '//shell:options',
+    base: '@base//:sh_opts',
+  },
+}

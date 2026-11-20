@@ -1,7 +1,7 @@
 {
   headers: {
-    type: @'rules//data:staged',
-    stage: ['lib', 'compress'],
+    type: '@rules//data:staged',
+    stage: 'lib/compress',
     srcs: [
       'clevels.h',
       'hist.h',
@@ -20,8 +20,8 @@
       'zstd_preSplit.h',
     ],
     deps: [
-      @'//lib:public_headers_staged',
-      @'//lib/common:headers',
+      '//lib:public_headers_staged',
+      '//lib/common:headers',
     ],
   },
 }

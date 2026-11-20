@@ -1,7 +1,7 @@
 {
   headers: {
-    type: @'rules//data:staged',
-    stage: ['lib', 'legacy'],
+    type: '@rules//data:staged',
+    stage: 'lib/legacy',
     srcs: [
       'zstd_legacy.h',
       'zstd_v01.h',
@@ -12,6 +12,6 @@
       'zstd_v06.h',
       'zstd_v07.h',
     ],
-    deps: [@'//lib/common:headers'],
+    deps: ['//lib/common:headers'],
   },
 }

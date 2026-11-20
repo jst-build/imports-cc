@@ -1,7 +1,7 @@
 {
   headers: {
-    type: @'rules//data:staged',
-    stage: ['lib', 'common'],
+    type: '@rules//data:staged',
+    stage: 'lib/common',
     srcs: [
       'allocations.h',
       'bits.h',
@@ -21,6 +21,6 @@
       'zstd_internal.h',
       'zstd_trace.h',
     ],
-    deps: [@'//lib:public_headers_staged'],
+    deps: ['//lib:public_headers_staged'],
   },
 }

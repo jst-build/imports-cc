@@ -1,8 +1,8 @@
 {
   headers: {
-    type: @'rules//data:staged',
-    stage: ['lib', 'deprecated'],
+    type: '@rules//data:staged',
+    stage: 'lib/deprecated',
     srcs: ['zbuff.h'],
-    deps: [@'//lib:public_headers_staged'],
+    deps: ['//lib:public_headers_staged'],
   },
 }

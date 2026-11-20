@@ -1,58 +1,63 @@
 // Options supported by this project
-local options_doc = {
-  OS: ['Operating system to build for.'],
-  ARCH: [|||
+local options = [
+  ['OS', 'Operating system to build for.'],
+  ['ARCH', |||
     The underlying architecture. Is taken as a default for "TARGET_ARCH" if
     that is not set.
 
     Typical values are "x86", "x86_64", "arm", "arm64", but the actual set
     of supported values depends on the toolchain in use.
   |||],
-  TARGET_ARCH: ['The architecture for which to build the binary.'],
-  TOOLCHAIN_CONFIG: [|||
+  ['TARGET_ARCH', 'The architecture for which to build the binary.'],
+  ['TOOLCHAIN_CONFIG', |||
     The toolchain configuration.
 
     Use field "FAMILY" to specify the compiler family. Typical values are
     "clang" and "gnu", but the actual set of supported values depends on
     the toolchain in use.
   |||],
-  DEBUG: [|||
-    Map enabling and configuring the debug version. Specify a map that is
-    logically true (e.g., non-null, non-empty map) to enable debug mode.
+  ['DEBUG', |||
+    Either true to build the debug version, or a map enabling and
+    configuring the debug version.
   |||],
-  CC: ['The C compiler to use.'],
-  CFLAGS: ['The C compiler flags to use.'],
-  ADD_CFLAGS: ['Additional C compiler flags.'],
-  LDFLAGS: ['The linker flags to use.'],
-  ADD_LDFLAGS: ['Additional linker flags.'],
-  BUILD_POSITION_INDEPENDENT: ['Build as position independent code.'],
-  ZSTD_BUILD_SHARED: [|||
-    Boolean. Build a shared ("*.so") library instead of a static ("*.a")
-    one. Default "false".
-  |||],
-  AR: ['The archiver to use.'],
-  ENV: [|||
+  ['CC', 'The C compiler to use.'],
+  ['CFLAGS', 'The C compiler flags to use.'],
+  ['ADD_CFLAGS', 'Additional C compiler flags.'],
+  ['LDFLAGS', 'The linker flags to use.'],
+  ['ADD_LDFLAGS', 'Additional linker flags.'],
+  ['BUILD_POSITION_INDEPENDENT', 'Build as position independent code.'],
+  ['AR', 'The archiver to use.'],
+  ['ENV', |||
     Map from strings to strings. The build environment to be used for
     build actions. Typically used to include an unusual value of PATH.
   |||],
-  LOCALBASE: [|||
+  ['LOCALBASE', |||
     Use this localbase for building against system libs (e.g. "/usr").
   |||],
-  PKG_CONFIG_ARGS: [|||
+  ['PKG_CONFIG_ARGS', |||
     Additional "pkg-config" arguments (e.g. "--define-prefix" or "--static").
   |||],
-  ZSTD_LEGACY_SUPPORT: [|||
+  ['ZSTD_LEGACY_SUPPORT', |||
     Boolean. Default "true". Decode legacy zstd formats (v0.1 through
     v0.5; matches upstream's own default legacy level of 5).
   |||],
-  ZSTD_MULTITHREAD_SUPPORT: [|||
+  ['ZSTD_MULTITHREAD_SUPPORT', |||
     Boolean. Default "true". Enable multi-threaded compression support.
   |||],
-  ZSTD_BUILD_COMPRESSION: ['Boolean. Default "true". Include the compression module.'],
-  ZSTD_BUILD_DECOMPRESSION: ['Boolean. Default "true". Include the decompression module.'],
-  ZSTD_BUILD_DICTBUILDER: ['Boolean. Default "true". Include the dictionary-builder module.'],
-  ZSTD_BUILD_DEPRECATED: ['Boolean. Default "false". Include the deprecated buffered-API wrappers.'],
-};
+  ['ZSTD_BUILD_COMPRESSION', 'Boolean. Default "true". Include the compression module.'],
+  ['ZSTD_BUILD_DECOMPRESSION', 'Boolean. Default "true". Include the decompression module.'],
+  ['ZSTD_BUILD_DICTBUILDER', 'Boolean. Default "true". Include the dictionary-builder module.'],
+  ['ZSTD_BUILD_DEPRECATED', 'Boolean. Default "false". Include the deprecated buffered-API wrappers.'],
+  ['BUILD_SHARED', |||
+    Boolean. Build all libraries as shared libraries. Default "false".
+  |||],
+];
+
+// Create configuration documentation map from options list
+local config_doc = {[opt[0]]: opt[1] for opt in options};
+
+// Create variable list from options list (in order)
+local config_vars = [opt[0] for opt in options];
 
 {
   // Default target: installs the library and its public headers into a
@@ -60,31 +65,31 @@ local options_doc = {
   ALL: {
     type: 'export',
     target: 'INSTALL',
-    doc: ['Installs the Zstandard library into a LOCALBASE-style tree.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Installs the Zstandard library into a LOCALBASE-style tree.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Predefined target combining all libs, binaries, and public headers of
   // this project into a single LOCALBASE-shaped tree.
   INSTALL: {
-    type: @'rules//CC:install-with-deps',
+    type: '@rules//cc:install_with_deps',
     targets: ['zstd', 'zstd_cli'],
   },
 
   // Runs all test targets of this project.
   TESTS: {
-    type: @'rules//test:suite',
+    type: '@rules//test:suite',
     deps: [
-      @'./tests:golden_decompression_test',
-      @'./tests:golden_decompression_errors_test',
-      @'./tests:golden_compression_test',
-      @'./tests:golden_roundtrip_test',
-      @'./tests:cli_version_test',
-      @'./tests:cli_help_test',
-      @'./tests:cli_args_test',
-      @'./tests:cli_memlimit_test',
-      @'./tests:cli_output_dir_test',
+      './tests:golden_decompression_test',
+      './tests:golden_decompression_errors_test',
+      './tests:golden_compression_test',
+      './tests:golden_roundtrip_test',
+      './tests:cli_version_test',
+      './tests:cli_help_test',
+      './tests:cli_args_test',
+      './tests:cli_memlimit_test',
+      './tests:cli_output_dir_test',
     ],
   },
 
@@ -93,9 +98,9 @@ local options_doc = {
   zstd: {
     type: 'export',
     target: 'zstd_configured',
-    doc: ['Zstandard, a fast lossless compression algorithm.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'Zstandard, a fast lossless compression algorithm.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // The zstd command-line compression tool. Exported as "zstd_cli" (not
@@ -107,9 +112,9 @@ local options_doc = {
   zstd_cli: {
     type: 'export',
     target: 'zstd_cli_unexported',
-    doc: ['The zstd command-line compression tool.'],
-    config_doc: options_doc,
-    flexible_config: jst.keys(options_doc),
+    doc: 'The zstd command-line compression tool.',
+    config_doc: config_doc,
+    flexible_config: config_vars,
   },
 
   // Fills in sane defaults for "TARGET_ARCH" (read directly by
@@ -125,9 +130,9 @@ local options_doc = {
   },
 
   zstd_unexported: {
-    type: @'rules//CC:library',
+    type: '@rules//cc:library',
     arguments_config: [
-      'ZSTD_BUILD_SHARED',
+      'BUILD_SHARED',
       'ZSTD_LEGACY_SUPPORT',
       'ZSTD_MULTITHREAD_SUPPORT',
       'ZSTD_BUILD_COMPRESSION',
@@ -135,11 +140,12 @@ local options_doc = {
       'ZSTD_BUILD_DICTBUILDER',
       'ZSTD_BUILD_DEPRECATED',
     ],
-    name: ['zstd'],
-    'pkg-name': ['libzstd'],
-    'pure C': ['YES'],
-    shared: if $'ZSTD_BUILD_SHARED' then ['yes'],
-    soversion: ['1', '5', '7'],
+    name: 'zstd',
+    pkg_name: 'libzstd',
+    pure_C: true,
+    shared: $BUILD_SHARED,
+    version: '1.5.7',
+    soversion: '1',
     // Real dependency whenever multi-threaded compression is enabled
     // (matches upstream's own "target_link_libraries(... THREADS_LIBS)"
     // on UNIX); also needed at compile time since threading.c always
@@ -147,22 +153,22 @@ local options_doc = {
     cflags:
       if jst.env('ZSTD_MULTITHREAD_SUPPORT', default=true) then
         ['-pthread'],
-    hdrs: [@'./lib:public_headers'],
+    hdrs: ['./lib:public_headers'],
     // Referenced via private-hdrs (not private-deps) so each module's
     // headers land at their real "lib/<module>/" path inside the work
     // tree - required because these headers include each other via
     // relative paths (e.g. "../common/zstd_internal.h"), which only
     // resolves if the on-disk layout mirrors upstream's real directory
     // structure.
-    'private-hdrs':
+    private_hdrs:
       [
-        @'./lib/common:headers',
+        './lib/common:headers',
       ]
-      + (if jst.env('ZSTD_BUILD_COMPRESSION', default=true) then [@'./lib/compress:headers'])
-      + (if jst.env('ZSTD_BUILD_DECOMPRESSION', default=true) then [@'./lib/decompress:headers'])
-      + (if jst.env('ZSTD_BUILD_DICTBUILDER', default=true) then [@'./lib/dictBuilder:headers'])
-      + (if jst.env('ZSTD_BUILD_DEPRECATED', default=false) then [@'./lib/deprecated:headers'])
-      + (if jst.env('ZSTD_LEGACY_SUPPORT', default=true) then [@'./lib/legacy:headers']),
+      + (if jst.env('ZSTD_BUILD_COMPRESSION', default=true) then ['./lib/compress:headers'])
+      + (if jst.env('ZSTD_BUILD_DECOMPRESSION', default=true) then ['./lib/decompress:headers'])
+      + (if jst.env('ZSTD_BUILD_DICTBUILDER', default=true) then ['./lib/dictBuilder:headers'])
+      + (if jst.env('ZSTD_BUILD_DEPRECATED', default=false) then ['./lib/deprecated:headers'])
+      + (if jst.env('ZSTD_LEGACY_SUPPORT', default=true) then ['./lib/legacy:headers']),
     srcs:
       [
         'lib/common/debug.c',
@@ -221,7 +227,7 @@ local options_doc = {
              'lib/legacy/zstd_v06.c',
              'lib/legacy/zstd_v07.c',
            ]),
-    'private-defines':
+    private_defines:
       [
         // xxhash.c is vendored inside common/ - renaming its symbols
         // avoids any collision with a separately linked real xxhash
@@ -246,16 +252,18 @@ local options_doc = {
   },
 
   zstd_cli_unexported: {
-    type: @'rules//CC:binary',
+    type: '@rules//cc:binary',
     arguments_config: ['ZSTD_LEGACY_SUPPORT', 'ZSTD_MULTITHREAD_SUPPORT'],
-    name: ['zstd'],
-    'pure C': ['YES'],
-    'private-cflags': if jst.env('ZSTD_MULTITHREAD_SUPPORT', default=true) then ['-pthread'],
-    'private-ldflags': if jst.env('ZSTD_MULTITHREAD_SUPPORT', default=true) then ['-pthread'],
-    'private-deps': ['zstd'],
-    'private-hdrs':
+    name: 'zstd',
+    pure_C: true,
+    private_cflags:
+      if jst.env('ZSTD_MULTITHREAD_SUPPORT', default=true) then ['-pthread'],
+    private_ldflags:
+      if jst.env('ZSTD_MULTITHREAD_SUPPORT', default=true) then ['-pthread'],
+    private_deps: ['zstd'],
+    private_hdrs:
       [
-        @'./lib/common:headers',
+        './lib/common:headers',
         'programs/benchfn.h',
         'programs/benchzstd.h',
         'programs/datagen.h',
@@ -283,7 +291,7 @@ local options_doc = {
       'programs/zstdcli.c',
       'programs/zstdcli_trace.c',
     ],
-    'private-defines':
+    private_defines:
       (if jst.env('ZSTD_MULTITHREAD_SUPPORT', default=true) then ['ZSTD_MULTITHREAD'])
       + (if jst.env('ZSTD_LEGACY_SUPPORT', default=true) then
            ['ZSTD_LEGACY_SUPPORT=5']
